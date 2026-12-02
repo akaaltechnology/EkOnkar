@@ -5,6 +5,7 @@
 
 import { DailyChallengeProgress, Puzzle } from "../types";
 import { formatElapsedTime } from "./dailyChallenge";
+import { BRAND } from "../config/brand";
 
 /**
  * The app's public web address for share messages. Set VITE_APP_URL at build time
@@ -47,7 +48,7 @@ export function buildDailyShareText(params: {
     progress.hintsUsed === 0 ? "No hints 💪" : `💡 ${progress.hintsUsed} hint${progress.hintsUsed > 1 ? "s" : ""}`;
 
   const lines = [
-    `EkOnkar ${languageNative} · ${progress.dateKey}`,
+    `${BRAND.name} ${languageNative} · ${progress.dateKey}`,
     squares + bonus,
     `⏱ ${formatElapsedTime(progress.elapsedSeconds)} · ${hints} · ⭐ ${progress.score}`,
   ];

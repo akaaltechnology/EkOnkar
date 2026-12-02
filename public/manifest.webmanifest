@@ -1,6 +1,6 @@
 {
-  "name": "EkOnkar — ਅੱਖਰ ਚੱਕਰ Word Puzzles",
-  "short_name": "EkOnkar",
+  "name": "__APP_NAME__ — ਅੱਖਰ ਚੱਕਰ Word Puzzles",
+  "short_name": "__APP_NAME__",
   "description": "The daily Punjabi word puzzle for the whole family — plus 10 more languages.",
   "start_url": "./",
   "scope": "./",

@@ -13,6 +13,8 @@ interface CrosswordGridProps {
   foundWords: string[];
   revealedCells?: RevealedCell[];
   onWordClick?: (word: string) => void;
+  /** A found word to light up on the grid (tap a word in the list to find it). */
+  highlightWord?: string | null;
 }
 
 const CrosswordGrid: React.FC<CrosswordGridProps> = ({
@@ -21,6 +23,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   foundWords,
   revealedCells = [],
   onWordClick,
+  highlightWord,
 }) => {
   const { grid, masks, width, height, minX, minY } = useMemo(() => {
     if (!puzzle.words || puzzle.words.length === 0) {
@@ -73,6 +76,16 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   }, [puzzle, language]);
 
   if (width === 0 || height === 0) return null;
+
+  const highlightSet = useMemo(() => {
+    const set = new Set<string>();
+    const hw = puzzle.words.find((w) => w.word === highlightWord);
+    if (!hw) return set;
+    splitGraphemes(hw.word, language).forEach((_, i) => {
+      set.add(hw.direction === "h" ? `${hw.x + i},${hw.y}` : `${hw.x},${hw.y + i}`);
+    });
+    return set;
+  }, [highlightWord, puzzle, language]);
 
   const getSolvedWordAt = (relX: number, relY: number): string | null => {
     const absoluteX = relX + minX;
@@ -128,6 +141,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
             const revealed = Boolean(solvedWord);
             const hinted = !revealed && isCellHinted(x, y);
             const isMasked = masks[y][x];
+            const lit = highlightSet.has(`${x + minX},${y + minY}`);
 
             return (
               <button
@@ -142,7 +156,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                 onClick={() => {
                   if (solvedWord && onWordClick) onWordClick(solvedWord);
                 }}
-                className={`${cellClass} rounded-[22%] flex items-center justify-center transition-all duration-200
+                className={`${cellClass} ${lit ? "ek-cell-lit" : ""} rounded-[22%] flex items-center justify-center transition-all duration-200
                   ${
                     !isMasked
                       ? "invisible pointer-events-none"

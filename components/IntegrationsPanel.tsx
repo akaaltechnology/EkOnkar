@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { getTotalLevels } from "../utils/levels";
+import { BRAND } from "../config/brand";
 
 type Activity = "level" | "daily" | "kids" | "course" | "languages";
 
@@ -41,8 +42,8 @@ const IntegrationsPanel: React.FC<{ language: LanguageCode }> = ({ language }) =
   const link = useMemo(() => buildAssignmentLink(lang, activity, Math.min(level, total)), [lang, activity, level, total]);
   const title =
     activity === "level"
-      ? `EkOnkar: ${pack.nameEn} level ${Math.min(level, total)}`
-      : `EkOnkar: ${pack.nameEn} ${ACTIVITIES.find((a) => a.id === activity)!.label.toLowerCase()}`;
+      ? `${BRAND.name}: ${pack.nameEn} level ${Math.min(level, total)}`
+      : `${BRAND.name}: ${pack.nameEn} ${ACTIVITIES.find((a) => a.id === activity)!.label.toLowerCase()}`;
   const message = `${title}\nOpen this link to play: ${link}`;
 
   useEffect(() => {
@@ -72,7 +73,7 @@ const IntegrationsPanel: React.FC<{ language: LanguageCode }> = ({ language }) =
         <div>
           <h2 className="text-lg font-semibold text-white">Share with your class</h2>
           <p className="text-sm text-slate-400 mt-1">
-            Make a link that opens EkOnkar at the right activity, then post it to Google Classroom,
+            Make a link that opens {BRAND.name} at the right activity, then post it to Google Classroom,
             Microsoft Teams, ClassDojo or any class app. Students don't need an account.
           </p>
         </div>
@@ -189,7 +190,7 @@ const IntegrationsPanel: React.FC<{ language: LanguageCode }> = ({ language }) =
             ["✅ Available now", "Share links for Google Classroom and Microsoft Teams, links for ClassDojo, Seesaw and Remind, QR codes, and printable certificates."],
             ["🔜 Class rosters", "Automatic class lists through Clever, ClassLink or Edlink, so students sign in with their school account."],
             ["🔜 Teacher dashboard", "See each student's levels, words and certificates in one place."],
-            ["🔜 LMS (LTI 1.3)", "Add EkOnkar to Canvas, Schoology, Moodle or Brightspace, with grades sent back."],
+            ["🔜 LMS (LTI 1.3)", `Add ${BRAND.name} to Canvas, Schoology, Moodle or Brightspace, with grades sent back.`],
           ].map(([h, d]) => (
             <div key={h} className="rounded-xl bg-[#171B24] border border-slate-800 p-4">
               <div className="text-white font-semibold">{h}</div>
@@ -198,7 +199,7 @@ const IntegrationsPanel: React.FC<{ language: LanguageCode }> = ({ language }) =
           ))}
         </div>
         <p className="text-sm text-slate-300 mt-4">
-          Interested in a school pilot? Call Akaal Technology at <b className="text-white">+1 833 356 0911</b>.
+          Interested in a school pilot? Call {BRAND.company} at <b className="text-white">{BRAND.phone}</b>.
         </p>
       </section>
     </div>

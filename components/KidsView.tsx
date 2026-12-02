@@ -17,6 +17,8 @@ interface KidsViewProps {
   language: LanguageCode;
   playSfx: (s: Sfx) => void;
   onEarnStars?: (n: number) => void;
+  premium?: boolean;
+  onUpgrade?: (feature: "pictureModes" | "pictureHard") => void;
 }
 
 const TILE_COLORS = [
@@ -46,7 +48,7 @@ const Mascot: React.FC<{ text: string }> = ({ text }) => (
   </div>
 );
 
-const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) => {
+const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars, premium = true, onUpgrade }) => {
   const [lang, setLang] = useState<LanguageCode>(language);
   const [tab, setTab] = useState<"abc" | "match">("abc");
   const [open, setOpen] = useState<AlphabetEntry | null>(null);
@@ -166,7 +168,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
             ))}
           </>
         ) : (
-          <PictureQuest lang={lang} playSfx={playSfx} onCorrect={addStar} onPlayingChange={setPlaying} />
+          <PictureQuest lang={lang} playSfx={playSfx} onCorrect={addStar} onPlayingChange={setPlaying} premium={premium} onUpgrade={onUpgrade} />
         )}
       </div>
 

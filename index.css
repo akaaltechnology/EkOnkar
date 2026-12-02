@@ -437,3 +437,12 @@ html.light body::before {
   .ek-toolbar > div { flex-wrap: nowrap !important; }
   .ek-toolbar select { max-width: 150px; }
 }
+
+/* "Find this word": tapping a word in the list lights up its cells */
+@keyframes ek-lit { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.ek-cell-lit {
+  outline: 3px solid #7C4DFF; outline-offset: 2px; z-index: 1;
+  box-shadow: 0 0 0 6px rgba(124, 77, 255, 0.25), 0 8px 20px -6px rgba(124, 77, 255, 0.6) !important;
+  animation: ek-lit 0.8s ease-in-out 3;
+}
+@media (prefers-reduced-motion: reduce) { .ek-cell-lit { animation: none; } }

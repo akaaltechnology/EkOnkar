@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X, Download, Copy, Check, Share2, ExternalLink } from "lucide-react";
 import { AchievementDef, LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
+import { BRAND } from "../config/brand";
 
 interface ShareAchievementModalProps {
   achievement: AchievementDef | null;
@@ -36,7 +37,7 @@ const ShareAchievementModal: React.FC<ShareAchievementModalProps> = ({
     typeof window !== "undefined" ? window.location.origin : "https://ekonkar.app";
 
   const shareText = achievement
-    ? `Unlocked "${achievement.title}" in EkOnKar (${pack.nameNative} · ${pack.nameEn}) — ${totalScore.toLocaleString()} pts & ${wordsSolvedCount} words solved!`
+    ? `Unlocked "${achievement.title}" in ${BRAND.name} (${pack.nameNative} · ${pack.nameEn}) — ${totalScore.toLocaleString()} pts & ${wordsSolvedCount} words solved!`
     : "";
 
   useEffect(() => {
@@ -165,7 +166,7 @@ const ShareAchievementModal: React.FC<ShareAchievementModalProps> = ({
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
-          title: `EkOnKar Achievement: ${achievement.title}`,
+          title: `${BRAND.name} achievement: ${achievement.title}`,
           text: shareText,
           url: appUrl,
         });

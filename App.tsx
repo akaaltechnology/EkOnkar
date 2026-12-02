@@ -71,6 +71,8 @@ import {
 import FooterLeftContent from "./components/FooterLeftContent";
 import { DesktopNav, MobileTabBar } from "./components/AppNav";
 import Emoji from "./components/Emoji";
+import UpgradeSheet from "./components/UpgradeSheet";
+import { Feature, hasPremium, maxLevel, maxProfiles } from "./utils/entitlements";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AchievementDef,
@@ -130,6 +132,7 @@ import { buildDailyShareText, shareText, whatsappShareUrl } from "./utils/shareR
 import { addReviewItem, loadReviewDeck, saveReviewDeck, ReviewItem } from "./utils/review";
 import ReviewView from "./components/ReviewView";
 import StreakBadge from "./components/StreakBadge";
+import { BRAND } from "./config/brand";
 
 
 function safeReadJson<T>(key: string, fallback: T): T {
@@ -238,6 +241,15 @@ const App: React.FC = () => {
   const [showMeaningClues, setShowMeaningClues] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showHintPanel, setShowHintPanel] = useState(false);
+  const [upgradeFeature, setUpgradeFeature] = useState<Feature | null>(null);
+  const [highlightWord, setHighlightWord] = useState<string | null>(null);
+  const highlightTimer = useRef<number | null>(null);
+  const findWordOnGrid = (word: string) => {
+    if (highlightTimer.current) window.clearTimeout(highlightTimer.current);
+    setHighlightWord(word);
+    document.querySelector(".ek-play-grid")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    highlightTimer.current = window.setTimeout(() => setHighlightWord(null), 2600);
+  };
   const [hintNotice, setHintNotice] = useState<{
     kind: "clue" | "letter" | "word";
     big: string;
@@ -293,7 +305,7 @@ const App: React.FC = () => {
       {
         id: "welcome_tip",
         uid: "guest",
-        title: "Welcome to EkOnKar",
+        title: `Welcome to ${BRAND.name}`,
         body: "Tap any solved word to describe its full meaning, or create an account to sync analytics across devices.",
         category: "reminder",
         read: false,
@@ -399,6 +411,9 @@ const App: React.FC = () => {
   const effectiveSubTier: SubscriptionTier = isCloudSynced
     ? cloudSecurity?.subscriptionTier || localSubTier
     : localSubTier;
+  const effectiveSubTierRef = useRef<SubscriptionTier>(effectiveSubTier);
+  effectiveSubTierRef.current = effectiveSubTier;
+  const premium = hasPremium(effectiveSubTier);
   const effectiveSubStatus: SubscriptionStatus = isCloudSynced
     ? cloudSecurity?.subscriptionStatus || localSubStatus
     : localSubStatus;
@@ -955,6 +970,10 @@ const App: React.FC = () => {
       forceFresh = false,
       targetLang: LanguageCode = state.language
     ) => {
+      if (level > maxLevel(effectiveSubTierRef.current, getTotalLevels(targetLang))) {
+        setUpgradeFeature("levels");
+        return;
+      }
       if (
         !forceFresh &&
         targetLang === state.language &&
@@ -1875,7 +1894,7 @@ const App: React.FC = () => {
     setGoogleError("");
     try {
       const created = await createGoogleCalendarEvent(googleToken, {
-        summary: `[EkOnKar] ${task.title}`,
+        summary: `[${BRAND.name}] ${task.title}`,
         description:
           task.description ||
           `${task.kind} · ${task.category} (${task.priority} priority)`,
@@ -2207,6 +2226,7 @@ const App: React.FC = () => {
           language={state.language}
           currentLevel={state.level}
           unlockedLevel={unlockedLevel}
+          freeUpTo={maxLevel(effectiveSubTier, getTotalLevels(state.language))}
           onClose={() => setShowLevelMap(false)}
           onPick={(lvl) => {
             setShowLevelMap(false);
@@ -2298,7 +2318,7 @@ const App: React.FC = () => {
           </div>
         )}
         {activeView === "kids" ? (
-          <KidsView language={state.language} playSfx={playSfx} />
+          <KidsView language={state.language} playSfx={playSfx} premium={premium} onUpgrade={setUpgradeFeature} />
         ) : activeView === "profile" ? (
           <ProfileView
             language={state.language}
@@ -2391,6 +2411,8 @@ const App: React.FC = () => {
           />
         ) : activeView === "account" ? (
           <AccountCenter
+            maxProfiles={maxProfiles(effectiveSubTier)}
+            onUpgradeProfiles={() => setUpgradeFeature("profiles")}
             tab={accountTab}
             onTab={openAccountTab}
             displayName={cloudProfile?.displayName || authUser?.displayName || "Me"}
@@ -2467,6 +2489,8 @@ const App: React.FC = () => {
             language={state.language}
             playSfx={playSfx}
             defaultName={getActiveMember()?.name && getActiveMember()?.id !== "main" ? getActiveMember()!.name : cloudProfile?.displayName || authUser?.displayName || "Player"}
+            premium={premium}
+            onUpgrade={setUpgradeFeature}
           />
         ) : activeView === "languages" ? (
           <LanguagesView
@@ -2740,6 +2764,7 @@ const App: React.FC = () => {
                       )}
                     <div className="ek-play-grid flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-3 sm:p-6 flex items-center justify-center min-h-[150px] sm:min-h-[300px]">
                       <CrosswordGrid
+                        highlightWord={highlightWord}
                         puzzle={puzzle}
                         language={state.language}
                         foundWords={activeFoundWords}
@@ -2800,15 +2825,25 @@ const App: React.FC = () => {
                               className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-800/60 text-sm"
                             >
                               {isFound ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openMeaningForWord(pw.word)}
-                                  className="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 text-base text-left transition-colors"
-                                  title="Describe word meaning"
-                                >
-                                  <span>{pw.word}</span>
-                                  <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                                </button>
+                                <span className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => findWordOnGrid(pw.word)}
+                                    className="ek-tap inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 text-base text-left transition-colors"
+                                    title="Show this word on the crossword"
+                                  >
+                                    <span>{pw.word}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openMeaningForWord(pw.word)}
+                                    aria-label={`Meaning of ${pw.word}`}
+                                    title="Describe word meaning"
+                                    className="ek-tap inline-flex items-center justify-center rounded-lg px-1.5"
+                                  >
+                                    <BookOpen className="w-4 h-4 text-sky-400 shrink-0" />
+                                  </button>
+                                </span>
                               ) : (
                                 <span className="text-slate-500 tracking-wider text-xs tabular-nums">
                                   {tokens.map(() => "▢").join(" ")}{" "}
@@ -3211,6 +3246,15 @@ const App: React.FC = () => {
         )}
       </AnimatePresence>
 
+      <UpgradeSheet
+        feature={upgradeFeature}
+        onClose={() => setUpgradeFeature(null)}
+        onSeePlans={() => {
+          setUpgradeFeature(null);
+          navigateTo("plans");
+        }}
+      />
+
       <HintPanel
         open={showHintPanel}
         score={activeBoardScore}
@@ -3232,7 +3276,7 @@ const App: React.FC = () => {
       <ShareAchievementModal
         achievement={shareTarget}
         playerName={
-          cloudProfile?.displayName || authUser?.displayName || "EkOnKar Player"
+          cloudProfile?.displayName || authUser?.displayName || `${BRAND.name} player`
         }
         playerHandle={cloudProfile?.handle || "polyglot"}
         activeLanguage={state.language}

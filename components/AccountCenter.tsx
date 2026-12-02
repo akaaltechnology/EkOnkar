@@ -41,6 +41,7 @@ import {
 } from "../utils/settings";
 import IntegrationsPanel from "./IntegrationsPanel";
 import { CertificatesPanel } from "./CoursesView";
+import { BRAND, telHref } from "../config/brand";
 
 export type AccountTab =
   | "profile"
@@ -77,6 +78,9 @@ interface AccountCenterProps {
   renderProfile: () => React.ReactNode;
   renderSecurity: () => React.ReactNode;
   renderPlans: () => React.ReactNode;
+  /** Total profiles allowed by the current plan (parent included). */
+  maxProfiles?: number;
+  onUpgradeProfiles?: () => void;
 }
 
 const AccountCenter: React.FC<AccountCenterProps> = (props) => {
@@ -107,7 +111,9 @@ const AccountCenter: React.FC<AccountCenterProps> = (props) => {
 
         <div className="min-w-0">
           {tab === "profile" && props.renderProfile()}
-          {tab === "family" && <FamilyPanel displayName={props.displayName} />}
+          {tab === "family" && (
+            <FamilyPanel displayName={props.displayName} maxProfiles={props.maxProfiles ?? 6} onUpgrade={props.onUpgradeProfiles} />
+          )}
           {tab === "certificates" && <CertificatesPanel onOpenCourses={props.onOpenCourses} />}
           {tab === "settings" && <SettingsPanel {...props} />}
           {tab === "security" && props.renderSecurity()}
@@ -134,7 +140,11 @@ const Card: React.FC<{ title: string; desc?: string; children: React.ReactNode }
 
 const AVATARS = ["🦁", "🐯", "🐼", "🦊", "🐨", "🐸", "🦄", "🦜", "🐘", "🚀", "⭐", "🌻", "👧", "👦", "🧒"];
 
-const FamilyPanel: React.FC<{ displayName: string }> = ({ displayName }) => {
+const FamilyPanel: React.FC<{ displayName: string; maxProfiles: number; onUpgrade?: () => void }> = ({
+  displayName,
+  maxProfiles,
+  onUpgrade,
+}) => {
   const [members, setMembers] = useState<FamilyMember[]>(() => loadMembers(displayName));
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState("🐼");
@@ -151,6 +161,10 @@ const FamilyPanel: React.FC<{ displayName: string }> = ({ displayName }) => {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
+    if (members.length >= maxProfiles) {
+      onUpgrade?.();
+      return;
+    }
     const by = Number(year);
     update([
       ...members,
@@ -227,7 +241,10 @@ const FamilyPanel: React.FC<{ displayName: string }> = ({ displayName }) => {
 
       {isMainProfile() && <ParentPinCard />}
 
-      <Card title="Add a child" desc="Only a first name or nickname is needed. No email for children.">
+      <Card
+        title="Add a child"
+        desc={`Only a first name or nickname is needed. No email for children. ${members.length} of ${maxProfiles} profiles used.`}
+      >
         <form onSubmit={add} className="space-y-4">
           <div className="grid sm:grid-cols-[1fr_140px] gap-3">
             <label className="text-sm text-slate-300">
@@ -574,9 +591,21 @@ const HelpPanel: React.FC = () => (
     </Card>
     <Card title="Contact">
       <p className="text-sm text-slate-300">
-        EkOnkar is made by Akaal Technology, Abbotsford, British Columbia, Canada.
+        {BRAND.name} is made by {BRAND.company}, {BRAND.location}.
         <br />
-        Phone: <span className="text-white font-semibold">+1 833 356 0911</span>
+        Phone:{" "}
+        <a href={telHref(BRAND.phone)} className="text-white font-semibold underline decoration-slate-600">
+          {BRAND.phone}
+        </a>
+        {BRAND.email && (
+          <>
+            <br />
+            Email:{" "}
+            <a href={`mailto:${BRAND.email}`} className="text-white font-semibold underline decoration-slate-600">
+              {BRAND.email}
+            </a>
+          </>
+        )}
       </p>
     </Card>
     <Card title="Open-source credits">

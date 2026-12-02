@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import { Check, PauseCircle, PlayCircle, ArrowRight } from "lucide-react";
 import {
   BillingCycle,
+  SCHOOL_PLAN,
   SUBSCRIPTION_PLANS,
   formatPrice,
   getCheckoutUrl,
@@ -77,7 +78,7 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
             Plans
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
-            The daily puzzle, streaks and review are free forever. Premium unlocks every pack with no ads; Family covers up to 6 players.
+            The daily puzzle, the first 30 levels and review are free forever. Premium unlocks every level, lesson and game; Family covers up to 6 players.
           </p>
         </div>
 
@@ -103,7 +104,7 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
       <div className="bg-[#12151C] border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs text-slate-400">
-            Current Active Plan ·{" "}
+            Your plan ·{" "}
             <span
               className={
                 currentStatus === "active"
@@ -234,7 +235,7 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
                 }`}
               >
                 {isCurrent && currentStatus === "active"
-                  ? "Current Active Plan"
+                  ? "Your current plan"
                   : plan.monthlyUsd === 0
                   ? "Switch to Free"
                   : `Choose ${plan.name}`}
@@ -244,56 +245,86 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
         })}
       </div>
 
+      <p className="text-xs text-slate-400 text-center -mt-2">
+        Prices in US dollars. Cancel anytime from your account; you keep access until the end of the period you paid for.
+      </p>
+
+      {/* Schools & classes: quote-based */}
+      <section className="bg-[#12151C] border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center gap-5">
+        <div className="flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">For teachers</p>
+          <h2 className="text-xl font-bold text-white mt-1">{SCHOOL_PLAN.name}</h2>
+          <p className="text-sm text-slate-300 mt-1">{SCHOOL_PLAN.tagline}</p>
+          <ul className="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-300">
+            {SCHOOL_PLAN.highlights.map((h) => (
+              <li key={h} className="flex gap-2">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                {h}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="md:text-right shrink-0">
+          <div className="text-2xl font-bold text-white">{SCHOOL_PLAN.priceLabel}</div>
+          <a
+            href={`tel:${SCHOOL_PLAN.contactPhone.replace(/\s/g, "")}`}
+            className="ek-tap mt-3 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-400 text-slate-950 font-semibold text-sm"
+          >
+            Call {SCHOOL_PLAN.contactPhone}
+          </a>
+        </div>
+      </section>
+
       {/* Concrete Comparison Matrix */}
       <section className="bg-[#12151C] border border-slate-800 rounded-2xl p-5 overflow-x-auto">
         <h2 className="text-base font-semibold text-white mb-4">
-          Plan Allowances & Limits
+          Compare plans
         </h2>
         <table className="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-slate-800 text-slate-400">
-              <th className="py-2.5 pr-4 font-medium">Capability</th>
+              <th className="py-2.5 pr-4 font-medium">What you get</th>
               <th className="py-2.5 pr-4 font-medium">Free</th>
-              <th className="py-2.5 pr-4 font-medium">Premium ($4.99/mo · $34.99/yr)</th>
-              <th className="py-2.5 font-medium">Family ($7.99/mo · $59.99/yr)</th>
+              <th className="py-2.5 pr-4 font-medium">Premium (${SUBSCRIPTION_PLANS[1].monthlyUsd}/mo · ${SUBSCRIPTION_PLANS[1].yearlyUsd}/yr)</th>
+              <th className="py-2.5 font-medium">Family (${SUBSCRIPTION_PLANS[2].monthlyUsd}/mo · ${SUBSCRIPTION_PLANS[2].yearlyUsd}/yr)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70 text-slate-300">
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Language Packs</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.languages}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.languages}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.languages}</td>
+              <td className="py-3 pr-4 font-medium text-white">Puzzle levels</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.levels}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.levels}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.levels}</td>
             </tr>
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Hint Studio</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.hintAccess}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.hintAccess}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.hintAccess}</td>
+              <td className="py-3 pr-4 font-medium text-white">Kids corner</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.kids}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.kids}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.kids}</td>
             </tr>
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Vocabulary Bank</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.vocabularyBank}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.vocabularyBank}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.vocabularyBank}</td>
+              <td className="py-3 pr-4 font-medium text-white">Courses & certificates</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.courses}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.courses}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.courses}</td>
             </tr>
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Tasks, Goals & Notes</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.tasksAndNotes}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.tasksAndNotes}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.tasksAndNotes}</td>
+              <td className="py-3 pr-4 font-medium text-white">Players</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.players}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.players}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.players}</td>
             </tr>
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Calendar Integration</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.calendarSync}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.calendarSync}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.calendarSync}</td>
+              <td className="py-3 pr-4 font-medium text-white">Daily puzzle & review</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.daily}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.daily}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.daily}</td>
             </tr>
             <tr>
-              <td className="py-3 pr-4 font-medium text-white">Data & Analytics</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.analyticsExport}</td>
-              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.analyticsExport}</td>
-              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.analyticsExport}</td>
+              <td className="py-3 pr-4 font-medium text-white">Progress & saved words</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[0].limits.progress}</td>
+              <td className="py-3 pr-4">{SUBSCRIPTION_PLANS[1].limits.progress}</td>
+              <td className="py-3">{SUBSCRIPTION_PLANS[2].limits.progress}</td>
             </tr>
           </tbody>
         </table>

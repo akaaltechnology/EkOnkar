@@ -5,8 +5,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Emoji from "./Emoji";
+import { FREE_COURSE_LESSONS } from "../utils/entitlements";
 import { createPortal } from "react-dom";
-import { Lock, Volume2, X } from "lucide-react";
+import { Lock, Volume2, X, Crown } from "lucide-react";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { speakWord } from "../utils/wordMeanings";
@@ -31,6 +32,7 @@ import {
 import { getActiveMember } from "../utils/familyProfiles";
 import Confetti from "./Confetti";
 import { lookupCertificate, registerCertificate, RegistryResult } from "../services/certificates";
+import { BRAND } from "../config/brand";
 
 type Sfx = "select" | "correct" | "bonus" | "error" | "win" | "click";
 
@@ -38,6 +40,9 @@ interface CoursesViewProps {
   language: LanguageCode;
   playSfx: (s: Sfx) => void;
   defaultName: string;
+  /** Whether Premium lessons and the final test are unlocked. */
+  premium?: boolean;
+  onUpgrade?: (feature: "courses" | "certificate") => void;
 }
 
 type Stage =
@@ -47,7 +52,7 @@ type Stage =
   | { kind: "result"; lesson: LessonKind | "exam"; correct: number; total: number }
   | { kind: "certificate"; cert: Certificate };
 
-const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultName }) => {
+const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultName, premium = true, onUpgrade }) => {
   const [lang, setLang] = useState<LanguageCode>(language);
   const [stage, setStage] = useState<Stage>({ kind: "overview" });
   const [progress, setProgress] = useState(() => loadCourseProgress(language));
@@ -179,6 +184,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
       <ol className="grid sm:grid-cols-2 gap-3">
         {lessons.map((l, i) => {
           const locked = i > 0 && !progress.passed.includes(lessons[i - 1].id);
+          const paywalled = !premium && i >= FREE_COURSE_LESSONS;
           const done = progress.passed.includes(l.id);
           const best = progress.best[l.id];
           return (
@@ -188,6 +194,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
                 disabled={locked}
                 onClick={() => {
                   playSfx("click");
+                  if (paywalled) {
+                    onUpgrade?.("courses");
+                    return;
+                  }
                   setStage({ kind: "teach", lesson: l.id });
                 }}
                 className={`w-full text-left rounded-2xl border p-5 transition-colors ${
@@ -197,7 +207,17 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
                 <div className="flex items-center justify-between">
                   <Emoji e={l.emoji} size={36} />
                   <span className="text-xs font-semibold text-slate-400">
-                    {locked ? <Lock className="w-4 h-4" /> : done ? "✅ Passed" : `Lesson ${i + 1}`}
+                    {paywalled && !locked ? (
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <Crown className="w-4 h-4" /> Premium
+                      </span>
+                    ) : locked ? (
+                      <Lock className="w-4 h-4" />
+                    ) : done ? (
+                      "✅ Passed"
+                    ) : (
+                      `Lesson ${i + 1}`
+                    )}
                   </span>
                 </div>
                 <div className="text-white font-semibold mt-2">{i + 1}. {l.title}</div>
@@ -220,7 +240,11 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
           <button
             type="button"
             disabled={!allPassed}
-            onClick={() => setStage({ kind: "quiz", lesson: "exam", questions: makeExam(lang) })}
+            onClick={() =>
+              premium
+                ? setStage({ kind: "quiz", lesson: "exam", questions: makeExam(lang) })
+                : onUpgrade?.("certificate")
+            }
             className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-semibold text-sm"
           >
             {cert ? "Take the test again" : "Start final test"}
@@ -549,8 +573,8 @@ export const CertificateCard: React.FC<{ cert: Certificate; verified?: boolean; 
             registry === "registered" ? "bg-emerald-600" : registry === "checking" ? "bg-slate-600" : registry === "unreachable" ? "bg-slate-600" : "bg-amber-600"
           }`}
         >
-          {registry === "checking" && "Checking the EkOnkar certificate registry…"}
-          {registry === "registered" && "✓ Found in the EkOnkar certificate registry. This certificate was earned by a verified account."}
+          {registry === "checking" && `Checking the ${BRAND.name} certificate registry…`}
+          {registry === "registered" && "✓ Found in the {BRAND.name} certificate registry. This certificate was earned by a verified account."}
           {registry === "not-found" && "This certificate is not in the online registry (it may have been earned without signing in)."}
           {registry === "mismatch" && "✗ The registry has different details for this certificate ID."}
           {registry === "unreachable" && "The online registry could not be reached right now."}

@@ -316,12 +316,12 @@ export interface SubscriptionPlanDef {
   tagline: string;
   highlights: string[];
   limits: {
-    languages: string;
-    hintAccess: string;
-    vocabularyBank: string;
-    tasksAndNotes: string;
-    calendarSync: string;
-    analyticsExport: string;
+    levels: string;
+    kids: string;
+    courses: string;
+    players: string;
+    daily: string;
+    progress: string;
   };
 }
 

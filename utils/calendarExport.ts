@@ -4,6 +4,7 @@
  */
 
 import { PersonalTaskRecord } from "../types";
+import { BRAND } from "../config/brand";
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
@@ -34,7 +35,7 @@ export function buildIcsContent(tasks: PersonalTaskRecord[]): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//EkOnKar//Multilingual Planner//EN",
+    `PRODID:-//${BRAND.name}//Multilingual Planner//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
@@ -85,7 +86,7 @@ export function getCalendarDeepLinks(task: PersonalTaskRecord) {
 
   const subject = encodeURIComponent(task.title);
   const body = encodeURIComponent(
-    task.description || `EkOnKar ${task.kind} (${task.category})`
+    task.description || `${BRAND.name} ${task.kind} (${task.category})`
   );
 
   return {

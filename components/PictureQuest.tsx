@@ -108,9 +108,12 @@ interface Props {
   playSfx: (s: Sfx) => void;
   onCorrect: () => void;
   onPlayingChange?: (playing: boolean) => void;
+  /** Whether the Premium games and Hard mode are unlocked. */
+  premium?: boolean;
+  onUpgrade?: (feature: "pictureModes" | "pictureHard") => void;
 }
 
-const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChange }) => {
+const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChange, premium = true, onUpgrade }) => {
   const pack = LANGUAGE_PACKS[lang];
 
   const items = useMemo<Item[]>(() => {
@@ -305,6 +308,10 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                   type="button"
                   onClick={() => {
                     playSfx("click");
+                    if (!premium && m.id !== "pic2word") {
+                      onUpgrade?.("pictureModes");
+                      return;
+                    }
                     setMode(m.id);
                   }}
                   aria-pressed={on}
@@ -321,6 +328,11 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                     <span className="block font-extrabold text-slate-900 text-lg leading-tight">{m.title}</span>
                     <span className="block text-sm font-semibold text-slate-500">{m.sub}</span>
                     {b ? <span className="block text-xs font-bold text-[#D9560F] mt-0.5">Best: {b}</span> : null}
+                    {!premium && m.id !== "pic2word" && (
+                      <span className="inline-block mt-1 text-[11px] font-extrabold uppercase tracking-wide rounded-full bg-[#FFF1C9] text-[#8A5A00] px-2 py-0.5">
+                        👑 Premium
+                      </span>
+                    )}
                   </span>
                 </button>
               );
@@ -336,6 +348,10 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
               type="button"
               onClick={() => {
                 playSfx("click");
+                if (!premium && n === 4) {
+                  onUpgrade?.("pictureHard");
+                  return;
+                }
                 setChoices(n);
               }}
               aria-pressed={choices === n}
@@ -343,7 +359,7 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                 choices === n ? "bg-slate-900 text-white" : "bg-white text-slate-700 shadow-sm"
               }`}
             >
-              {n === 3 ? "Easy · 3 choices" : "Hard · 4 choices"}
+              {n === 3 ? "Easy · 3 choices" : `Hard · 4 choices${premium ? "" : " 👑"}`}
             </button>
           ))}
         </div>

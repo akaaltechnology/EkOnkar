@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useRef } from "react";
 import Emoji from "./Emoji";
-import { Lock, X } from "lucide-react";
+import { Crown, Lock, X } from "lucide-react";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { getLevelPuzzle, getTotalLevels, LEVELS_PER_CHAPTER } from "../utils/levels";
@@ -27,6 +27,8 @@ interface LevelMapProps {
   language: LanguageCode;
   currentLevel: number;
   unlockedLevel: number;
+  /** Levels above this need Premium (shown with a crown). */
+  freeUpTo?: number;
   onPick: (level: number) => void;
   onClose: () => void;
 }
@@ -35,6 +37,7 @@ const LevelMap: React.FC<LevelMapProps> = ({
   language,
   currentLevel,
   unlockedLevel,
+  freeUpTo = Infinity,
   onPick,
   onClose,
 }) => {
@@ -130,7 +133,7 @@ const LevelMap: React.FC<LevelMapProps> = ({
                             : "bg-sky-500 text-white hover:scale-105"
                         }`}
                       >
-                        {isLocked ? <Lock className="w-3.5 h-3.5" /> : lvl}
+                        {lvl > freeUpTo && !isLocked ? <Crown className="w-3.5 h-3.5" aria-label="Premium" /> : isLocked ? <Lock className="w-3.5 h-3.5" /> : lvl}
                       </button>
                     );
                   })}
