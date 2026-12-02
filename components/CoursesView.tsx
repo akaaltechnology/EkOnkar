@@ -29,6 +29,7 @@ import {
 } from "../utils/courses";
 import { getActiveMember } from "../utils/familyProfiles";
 import Confetti from "./Confetti";
+import { lookupCertificate, registerCertificate, RegistryResult } from "../services/certificates";
 
 type Sfx = "select" | "correct" | "bonus" | "error" | "win" | "click";
 
@@ -117,6 +118,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
             const c = issueCertificate(name, lang, Math.round(pct * 100));
             setCerts(loadCertificates());
             setStage({ kind: "certificate", cert: c });
+            void registerCertificate(c);
           }}
         />
       </Shell>
@@ -474,7 +476,7 @@ const ResultStep: React.FC<{
 // Certificate
 // ---------------------------------------------------------------------------
 
-export const CertificateCard: React.FC<{ cert: Certificate; verified?: boolean }> = ({ cert, verified }) => {
+export const CertificateCard: React.FC<{ cert: Certificate; verified?: boolean; registry?: RegistryResult | "checking" }> = ({ cert, verified, registry }) => {
   const [msg, setMsg] = useState("");
   const pack = LANGUAGE_PACKS[cert.language];
   const date = new Date(cert.issuedAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
@@ -539,6 +541,20 @@ export const CertificateCard: React.FC<{ cert: Certificate; verified?: boolean }
             : "✗ The certificate code does not match these details. This certificate may have been changed."}
         </div>
       )}
+      {registry && (
+        <div
+          role="status"
+          className={`ek-keep rounded-xl px-4 py-3 text-sm font-semibold text-white ${
+            registry === "registered" ? "bg-emerald-600" : registry === "checking" ? "bg-slate-600" : registry === "unreachable" ? "bg-slate-600" : "bg-amber-600"
+          }`}
+        >
+          {registry === "checking" && "Checking the EkOnkar certificate registry…"}
+          {registry === "registered" && "✓ Found in the EkOnkar certificate registry. This certificate was earned by a verified account."}
+          {registry === "not-found" && "This certificate is not in the online registry (it may have been earned without signing in)."}
+          {registry === "mismatch" && "✗ The registry has different details for this certificate ID."}
+          {registry === "unreachable" && "The online registry could not be reached right now."}
+        </div>
+      )}
       <div className="ek-certificate ek-keep rounded-2xl bg-[#FFFBF0] text-slate-900 p-2 shadow-2xl">
         <div className="border-[6px] border-amber-600 rounded-xl p-1">
           <div className="border border-amber-600 rounded-lg px-6 py-8 sm:px-10 sm:py-10 text-center">
@@ -587,11 +603,21 @@ export const CertificateCard: React.FC<{ cert: Certificate; verified?: boolean }
 
 /** Opened from a shared certificate link (?cert=…). */
 export const CertificateFromLink: React.FC<{ params: URLSearchParams; onClose: () => void }> = ({ params, onClose }) => {
+  const [registry, setRegistry] = useState<RegistryResult | "checking">("checking");
   const id = params.get("cert") || "";
   const name = params.get("n") || "";
   const score = Number(params.get("s") || "0");
   const t = Number(params.get("t") || "0");
   const lang = (id.split("-")[1] || "").toLowerCase() as LanguageCode;
+  useEffect(() => {
+    if (!LANGUAGE_PACKS[lang]) return;
+    let live = true;
+    lookupCertificate({ id, name, language: lang, course: "", scorePct: score, issuedAt: t }).then((r) => live && setRegistry(r));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   if (!LANGUAGE_PACKS[lang]) return null;
   const cert: Certificate = { id, name, language: lang, course: `${LANGUAGE_PACKS[lang].nameEn} Foundations`, scorePct: score, issuedAt: t };
   return createPortal(
@@ -601,7 +627,7 @@ export const CertificateFromLink: React.FC<{ params: URLSearchParams; onClose: (
           <X className="w-5 h-5" />
         </button>
         <div className="pt-12">
-          <CertificateCard cert={cert} verified={checkCertificate(id, name, score, t)} />
+          <CertificateCard cert={cert} verified={checkCertificate(id, name, score, t)} registry={registry} />
         </div>
       </div>
     </div>,

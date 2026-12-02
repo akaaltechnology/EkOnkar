@@ -252,7 +252,9 @@ export function generatedLevelsByTier(lang: LanguageCode, bank: BankWord[]): Puz
     .map(([t]) => t);
 
   for (const [tierIdx, tier] of tiersFor(lang).entries()) {
-    const cap = TIER_CAPS[tierIdx] ?? 60;
+    // Syllable scripts build mostly from short words, so their first tier is longer.
+    const syllabic = lang === "zh" || lang === "ja" || lang === "ko";
+    const cap = syllabic && tierIdx === 0 ? 70 : TIER_CAPS[tierIdx] ?? 60;
     const exact = entries
       .filter((e) => e.tiles.length === tier.seedLen)
       .map((e) => ({ seed: e, tiles: e.tiles }));

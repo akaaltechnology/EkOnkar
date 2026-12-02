@@ -24,7 +24,8 @@ export interface FamilyMember {
 const MEMBERS_KEY = "ekonkar_family_v1";
 const ACTIVE_KEY = "ekonkar_active_profile_v1";
 /** Keys shared by the whole device, never per-profile. */
-const GLOBAL_KEYS = new Set([MEMBERS_KEY, ACTIVE_KEY, "ekonkar_device_theme_v1"]);
+const PIN_KEY = "ekonkar_parent_pin_v1";
+const GLOBAL_KEYS = new Set([MEMBERS_KEY, ACTIVE_KEY, PIN_KEY, "ekonkar_device_theme_v1"]);
 
 let installed = false;
 let activeId = "main";
@@ -126,4 +127,46 @@ export function deleteMemberData(id: string): void {
   } catch {
     // ignore
   }
+}
+
+// ---------------------------------------------------------------------------
+// Parent PIN: stops a child switching to the parent profile or opening
+// billing, security and family settings. Stored as a salted hash.
+// ---------------------------------------------------------------------------
+
+async function sha256(text: string): Promise<string> {
+  const data = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function hasParentPin(): boolean {
+  return Boolean(rawGet(PIN_KEY));
+}
+
+export async function setParentPin(pin: string): Promise<void> {
+  const salt = Math.random().toString(36).slice(2, 10);
+  rawSet(PIN_KEY, `${salt}:${await sha256(`${salt}:${pin}`)}`);
+}
+
+export function clearParentPin(): void {
+  try {
+    ORIG?.remove.call(window.localStorage, PIN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export async function checkParentPin(pin: string): Promise<boolean> {
+  const stored = rawGet(PIN_KEY);
+  if (!stored) return true;
+  const [salt, hash] = stored.split(":");
+  return (await sha256(`${salt}:${pin}`)) === hash;
+}
+
+/** True when a child is playing and a PIN is set, so parent areas need the PIN. */
+export function parentAreasLocked(): boolean {
+  return !isMainProfile() && hasParentPin();
 }

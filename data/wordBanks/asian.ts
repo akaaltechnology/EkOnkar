@@ -75,6 +75,64 @@ export const JA_BANK = `
 きた|kita|North|🧭
 した|shita|Below; tongue|👅
 うえ|ue|Above|⬆️
+あか|aka|Red|🔴
+あお|ao|Blue|🔵
+しろ|shiro|White|⚪
+くろ|kuro|Black|⚫
+いろ|iro|Colour|🎨
+なか|naka|Inside|
+たき|taki|Waterfall|🏞️
+あした|ashita|Tomorrow|📅
+あさひ|asahi|Morning sun|🌅
+ひかり|hikari|Light|💡
+ひと|hito|Person|🧑
+いし|ishi|Stone|🪨
+さら|sara|Plate|🍽️
+くら|kura|Storehouse|
+からい|karai|Spicy|🌶️
+うち|uchi|Home|🏠
+しお|shio|Salt|🧂
+しま|shima|Island|🏝️
+しまうま|shimauma|Zebra|🦓
+まる|maru|Circle|⭕
+まち|machi|Town|🏘️
+ちず|chizu|Map|🗺️
+みち|michi|Road|🛣️
+なし|nashi|Pear|🍐
+すな|suna|Sand|🏖️
+なみ|nami|Wave|🌊
+なまえ|namae|Name|📛
+まえ|mae|Front|
+え|e|Picture|🖼️
+とけい|tokei|Clock|🕰️
+とら|tora|Tiger|🐯
+とまと|tomato|Tomato|🍅
+こま|koma|Spinning top|🪀
+こめ|kome|Rice (grain)|🌾
+こねこ|koneko|Kitten|🐱
+ねずみ|nezumi|Mouse|🐭
+ゆめ|yume|Dream|💭
+きのこ|kinoko|Mushroom|🍄
+のり|nori|Seaweed|
+かぎ|kagi|Key|🔑
+かがみ|kagami|Mirror|🪞
+みみず|mimizu|Earthworm|🪱
+すいか|suika|Watermelon|🍉
+かし|kashi|Sweets|🍬
+しか|shika|Deer|🦌
+かた|kata|Shoulder|
+かたな|katana|Sword|⚔️
+たな|tana|Shelf|
+なつやすみ|natsuyasumi|Summer holiday|🏖️
+やすみ|yasumi|Holiday / Rest|🏖️
+すみ|sumi|Ink / Corner|
+きいろ|kiiro|Yellow|🟡
+いと|ito|Thread|🧵
+とし|toshi|Year|📅
+あに|ani|Older brother|👦
+あね|ane|Older sister|👧
+いもうと|imōto|Younger sister|👧
+おとうと|otōto|Younger brother|👦
 `;
 
 export const KO_BANK = `
@@ -185,4 +243,50 @@ export const KO_BANK = `
 자모|jamo|Letters (alphabet)|🔤
 구름다리|gureumdari|Footbridge|🌉
 나무다리|namudari|Wooden bridge|🌉
+부모|bumo|Parents|👪
+모기|mogi|Mosquito|🦟
+고구마|goguma|Sweet potato|🍠
+아기|agi|Baby|👶
+아버지|abeoji|Father|👨
+어머니|eomeoni|Mother|👩
+우주|uju|Space|🚀
+주소|juso|Address|
+주머니|jumeoni|Pocket|
+도구|dogu|Tool|🛠️
+조개|jogae|Clam|🐚
+개구리|gaeguri|Frog|🐸
+바구니|baguni|Basket|🧺
+사다리|sadari|Ladder|🪜
+미나리|minari|Water parsley|🌿
+라면|ramyeon|Ramen|🍜
+보리|bori|Barley|🌾
+마루|maru|Wooden floor|
+루비|rubi|Ruby|💎
+수도|sudo|Capital city|🏙️
+로마|roma|Rome|🏛️
+마음|maeum|Heart / Mind|❤️
+방|bang|Room|🚪
+비자|bija|Visa|🛂
+자비|jabi|Mercy|
+구조|gujo|Rescue|🛟
+시계|sigye|Clock|🕰️
+계단|gyedan|Stairs|
+도자기|dojagi|Pottery|🏺
+자두나무|jadunamu|Plum tree|🌳
+나무가지|namugaji|Tree branch|🌿
+가지나무|gajinamu|Eggplant plant|🍆
+소리|sori|Sound|🔊
+고리|gori|Ring / Loop|⭕
+오리고기|origogi|Duck meat|🍖
+고기구이|gogigui|Grilled meat|🍖
+구이|gui|Grill|🔥
+이야기|iyagi|Story|📖
+야구|yagu|Baseball|⚾
+구두|gudu|Shoes|👞
+두유|duyu|Soy milk|🥛
+유자차|yujacha|Citron tea|🍵
+차고|chago|Garage|🚗
+고추|gochu|Chili pepper|🌶️
+추수|chusu|Harvest|🌾
+수리|suri|Repair|🔧
 `;

@@ -74,6 +74,16 @@ PRESA|PRE-sa|Dam|
 PERAS|PE-ras|Pears|🍐
 PIEL|piel|Skin|
 CIELO|CIE-lo|Sky|🌤️
+MAMÁ|ma-MA|Mom|👩
+PAPÁ|pa-PA|Dad|👨
+AMIGO|a-MI-go|Friend|🤝
+ESCUELA|es-KUE-la|School|🏫
+PUERTA|PUER-ta|Door|🚪
+VENTANA|ven-TA-na|Window|🪟
+SILLA|SI-ya|Chair|🪑
+COCHE|KO-che|Car|🚗
+PELOTA|pe-LO-ta|Ball|⚽
+MAESTRO|ma-ES-tro|Teacher|🧑‍🏫
 `;
 
 export const FR_BANK = `
@@ -129,6 +139,20 @@ PLAT|pla|Dish|🍽️
 TALON|ta-lon|Heel|
 SALON|sa-lon|Living room|🛋️
 SOLEIL|so-lèy|Sun|☀️
+MÈRE|mèr|Mother|👩
+PÈRE|pèr|Father|👨
+LIVRE|livr|Book|📖
+ÉCOLE|é-kol|School|🏫
+FENÊTRE|fe-nètr|Window|🪟
+CHAISE|shèz|Chair|🪑
+VOITURE|vwa-tür|Car|🚗
+BALLE|bal|Ball|⚽
+EAU|ō|Water|💧
+RIZ|ri|Rice|🍚
+ŒUF|œf|Egg|🥚
+THÉ|té|Tea|🍵
+CAROTTE|ka-rot|Carrot|🥕
+BANANE|ba-nan|Banana|🍌
 `;
 
 export const DE_BANK = `
@@ -177,6 +201,24 @@ LEISE|LYE-ze|Quiet|🤫
 TIER|teer|Animal|🐾
 ESEL|AY-zel|Donkey|🫏
 LESEN|LAY-zen|To read|📖
+MUTTER|MU-ter|Mother|👩
+VATER|FA-ter|Father|👨
+FREUND|froynt|Friend|🤝
+BUCH|bookh|Book|📖
+SCHULE|SHOO-le|School|🏫
+TÜR|tür|Door|🚪
+FENSTER|FEN-ster|Window|🪟
+STUHL|shtool|Chair|🪑
+AUTO|AU-to|Car|🚗
+MILCH|milkh|Milk|🥛
+WASSER|VA-ser|Water|💧
+BANANE|ba-NA-ne|Banana|🍌
+KAROTTE|ka-RO-te|Carrot|🥕
+REGEN|RAY-gen|Rain|🌧️
+WOLKE|VOL-ke|Cloud|☁️
+HIMMEL|HI-mel|Sky|🌤️
+BLUME|BLOO-me|Flower|🌸
+SCHNEE|shnay|Snow|❄️
 `;
 
 export const IT_BANK = `
@@ -221,6 +263,14 @@ ROMA|RO-ma|Rome|🏛️
 MAPPA|MAP-pa|Map|🗺️
 PALLA|PAL-la|Ball|⚽
 LATTE|LAT-te|Milk|🥛
+MAMMA|MAM-ma|Mom|👩
+PAPÀ|pa-PA|Dad|👨
+AMICO|a-MI-ko|Friend|🤝
+LIBRO|LI-bro|Book|📖
+SCUOLA|SKUO-la|School|🏫
+FINESTRA|fi-NE-stra|Window|🪟
+SEDIA|SE-dya|Chair|🪑
+MACCHINA|MAK-ki-na|Car|🚗
 `;
 
 export const PT_BANK = `
@@ -260,6 +310,14 @@ MORA|MO-ra|Blackberry|🫐
 SOPA|SO-pa|Soup|🍲
 ROUPA|HO-pa|Clothes|👕
 LIVRO|LI-vru|Book|📖
+MÃE|mãy|Mother|👩
+PAI|pai|Father|👨
+AMIGO|a-MI-gu|Friend|🤝
+ESCOLA|es-KO-la|School|🏫
+JANELA|zha-NE-la|Window|🪟
+CADEIRA|ka-DEI-ra|Chair|🪑
+CARRO|KA-hu|Car|🚗
+BOLA|BO-la|Ball|⚽
 `;
 
 export const RU_BANK = `
@@ -305,4 +363,11 @@ export const RU_BANK = `
 КНИГА|KNI-ga|Book|📖
 МАМА|MA-ma|Mom|👩
 ПАПА|PA-pa|Dad|👨
+ДРУГ|drug|Friend|🤝
+ШКОЛА|SHKO-la|School|🏫
+ДВЕРЬ|dver'|Door|🚪
+ОКНО|ok-NO|Window|🪟
+СТУЛ|stul|Chair|🪑
+МАШИНА|ma-SHI-na|Car|🚗
+КРОВАТЬ|kro-VAT'|Bed|🛏️
 `;

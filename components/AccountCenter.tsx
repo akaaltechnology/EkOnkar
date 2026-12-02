@@ -7,6 +7,10 @@ import React, { useState } from "react";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import {
+  clearParentPin,
+  hasParentPin,
+  isMainProfile,
+  setParentPin,
   deleteMemberData,
   FamilyMember,
   getActiveProfileId,
@@ -208,6 +212,8 @@ const FamilyPanel: React.FC<{ displayName: string }> = ({ displayName }) => {
         </ul>
       </Card>
 
+      {isMainProfile() && <ParentPinCard />}
+
       <Card title="Add a child" desc="Only a first name or nickname is needed. No email for children.">
         <form onSubmit={add} className="space-y-4">
           <div className="grid sm:grid-cols-[1fr_140px] gap-3">
@@ -255,6 +261,65 @@ const FamilyPanel: React.FC<{ displayName: string }> = ({ displayName }) => {
         </form>
       </Card>
     </div>
+  );
+};
+
+const ParentPinCard: React.FC = () => {
+  const [has, setHas] = useState(hasParentPin());
+  const [pin, setPin] = useState("");
+  const [pin2, setPin2] = useState("");
+  const [msg, setMsg] = useState("");
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pin.length < 4) return setMsg("Use 4 to 6 digits.");
+    if (pin !== pin2) return setMsg("The two PINs don't match.");
+    await setParentPin(pin);
+    setHas(true);
+    setPin("");
+    setPin2("");
+    setMsg("Parent PIN saved.");
+  };
+  return (
+    <Card
+      title="Parent PIN"
+      desc="When a child is playing, the PIN is needed to switch back to your profile or open billing, sign-in and family settings."
+    >
+      <form onSubmit={save} className="flex flex-wrap items-end gap-3">
+        {[
+          ["New PIN", pin, setPin],
+          ["Repeat PIN", pin2, setPin2],
+        ].map(([label, val, set]) => (
+          <label key={label as string} className="text-sm text-slate-300">
+            {label as string}
+            <input
+              type="password"
+              inputMode="numeric"
+              value={val as string}
+              onChange={(e) => (set as (v: string) => void)(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className="mt-1 block w-32 text-center tracking-[0.4em] bg-[#171B24] border border-slate-700 rounded-lg px-3 py-2.5 text-white text-base"
+            />
+          </label>
+        ))}
+        <button type="submit" className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold">
+          {has ? "Change PIN" : "Set PIN"}
+        </button>
+        {has && (
+          <button
+            type="button"
+            onClick={() => {
+              clearParentPin();
+              setHas(false);
+              setMsg("PIN removed.");
+            }}
+            className="px-4 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 text-sm"
+          >
+            Remove PIN
+          </button>
+        )}
+      </form>
+      {msg && <p className="text-sm text-emerald-300" role="status">{msg}</p>}
+      {has && <p className="text-xs text-slate-500">🔒 A PIN is set.</p>}
+    </Card>
   );
 };
 

@@ -309,6 +309,9 @@ service cloud.firestore {
           ])
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
+          // New accounts always start on the free plan; paid plans are set
+          // only by the payment server (Stripe webhook, Admin SDK).
+          && incoming().subscriptionTier == 'free'
           && existsAfter(/databases/$(database)/documents/users/$(userId));
         allow update: if isOwner(userId)
           && isValidId(userId)
@@ -323,9 +326,13 @@ service cloud.firestore {
               'notifyAchievements', 'notifyReminders', 'notifySecurity',
               'sessionLockEnabled', 'lastLoginAt', 'updatedAt'
             ])
-            || incoming().diff(existing()).affectedKeys().hasOnly([
-              'subscriptionTier', 'subscriptionStatus', 'updatedAt'
-            ])
+            // A player may only move themselves back to Free (cancel or downgrade).
+            || (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'subscriptionTier', 'subscriptionStatus', 'updatedAt'
+              ])
+              && incoming().subscriptionTier == 'free'
+            )
           )
           && exists(/databases/$(database)/documents/users/$(userId));
         allow delete: if isOwner(userId) && isValidId(userId) && docId == 'security';
@@ -502,6 +509,27 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/users/$(userId));
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(noteId);
       }
+    }
+
+    // Course certificates: public to read (anyone can check a certificate ID),
+    // created once by the verified owner, never edited. Owners may delete.
+    match /certificates/{certId} {
+      allow get: if certId.matches('^EKO-[A-Z]{2}-[0-9]{8}-[A-Z0-9]{7}$');
+      allow list: if false;
+      allow create: if isVerified()
+        && certId.matches('^EKO-[A-Z]{2}-[0-9]{8}-[A-Z0-9]{7}$')
+        && incoming().keys().hasAll(['id', 'uid', 'name', 'language', 'course', 'scorePct', 'issuedAtMs', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'uid', 'name', 'language', 'course', 'scorePct', 'issuedAtMs', 'createdAt'])
+        && incoming().id == certId
+        && incoming().uid == request.auth.uid
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 40
+        && isValidLang(incoming().language)
+        && incoming().course is string && incoming().course.size() <= 60
+        && incoming().scorePct is int && incoming().scorePct >= 80 && incoming().scorePct <= 100
+        && incoming().issuedAtMs is int
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && existing().uid == request.auth.uid;
     }
 
     match /dailyLeaderboard/{entryId} {

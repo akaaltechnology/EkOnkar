@@ -37,7 +37,8 @@ import KidsView from "./components/KidsView";
 import LanguagesView from "./components/LanguagesView";
 import AccountCenter, { AccountTab } from "./components/AccountCenter";
 import AccountMenu from "./components/AccountMenu";
-import { getActiveMember, isMainProfile } from "./utils/familyProfiles";
+import { getActiveMember, isMainProfile, parentAreasLocked, switchProfile } from "./utils/familyProfiles";
+import PinPrompt from "./components/PinPrompt";
 import CoursesView, { CertificateFromLink } from "./components/CoursesView";
 import { signOutUser } from "./services/firebase";
 import ProfileView from "./components/ProfileView";
@@ -178,6 +179,21 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<AppView>("play");
   const [showLevelMap, setShowLevelMap] = useState(false);
   const [accountTab, setAccountTab] = useState<AccountTab>("profile");
+  const [pinRequest, setPinRequest] = useState<{ title: string; run: () => void } | null>(null);
+  /** Runs `run` straight away, or after the parent PIN when a child is playing. */
+  const requireParent = (title: string, run: () => void) => {
+    if (parentAreasLocked()) setPinRequest({ title, run });
+    else run();
+  };
+  const PROTECTED_TABS: AccountTab[] = ["family", "security", "plan"];
+  const openAccountTab = (tab: AccountTab) => {
+    const go = () => {
+      setAccountTab(tab);
+      setActiveView("account");
+    };
+    if (PROTECTED_TABS.includes(tab)) requireParent("Parents only", go);
+    else go();
+  };
   const [linkParams] = useState(() => new URLSearchParams(window.location.search));
   const [showCertFromLink, setShowCertFromLink] = useState(() => linkParams.has("cert"));
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
@@ -1756,7 +1772,9 @@ const App: React.FC = () => {
     safeWriteJson("akhar_local_sub_tier", tier);
     safeWriteJson("akhar_local_sub_status", status);
 
-    if (isCloudSynced && authUser) {
+    // Paid plans are switched on only by the payment server after Stripe
+    // confirms payment; the app may only move an account back to Free.
+    if (isCloudSynced && authUser && tier === "free") {
       await updateSubscriptionInCloud(authUser.uid, tier, status);
     }
 
@@ -2101,6 +2119,17 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
       {state.showLevelModal && levelModal}
+      {pinRequest && (
+        <PinPrompt
+          title={pinRequest.title}
+          onCancel={() => setPinRequest(null)}
+          onOk={() => {
+            const run = pinRequest.run;
+            setPinRequest(null);
+            run();
+          }}
+        />
+      )}
       {showLevelMap && (
         <LevelMap
           language={state.language}
@@ -2151,7 +2180,8 @@ const App: React.FC = () => {
                 type="button"
                 onClick={() => {
                   playSfx("click");
-                  setActiveView(viewKey);
+                  if (viewKey === "plans") requireParent("Parents only", () => setActiveView(viewKey));
+                  else setActiveView(viewKey);
                 }}
                 className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   activeView === viewKey
@@ -2195,9 +2225,13 @@ const App: React.FC = () => {
               displayName={cloudProfile?.displayName || authUser?.displayName || "Account"}
               onOpen={(tab) => {
                 playSfx("click");
-                setAccountTab(tab);
-                setActiveView("account");
+                openAccountTab(tab);
               }}
+              onSwitchProfile={(id) =>
+                id === "main"
+                  ? requireParent("Switch to the parent profile", () => switchProfile(id))
+                  : switchProfile(id)
+              }
               onSignOut={() => {
                 void signOutUser();
               }}
@@ -2227,7 +2261,11 @@ const App: React.FC = () => {
           <button
             key={viewKey}
             type="button"
-            onClick={() => setActiveView(viewKey)}
+            onClick={() =>
+              viewKey === "plans"
+                ? requireParent("Parents only", () => setActiveView(viewKey))
+                : setActiveView(viewKey)
+            }
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeView === viewKey
                 ? "bg-amber-400 text-slate-950 font-semibold"
@@ -2350,7 +2388,7 @@ const App: React.FC = () => {
         ) : activeView === "account" ? (
           <AccountCenter
             tab={accountTab}
-            onTab={setAccountTab}
+            onTab={openAccountTab}
             displayName={cloudProfile?.displayName || authUser?.displayName || "Me"}
             language={state.language}
             onChangeLanguage={handleLanguageChange}

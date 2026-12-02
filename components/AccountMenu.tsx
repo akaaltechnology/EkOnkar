@@ -6,13 +6,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AccountTab } from "./AccountCenter";
-import { getActiveMember, loadMembers, switchProfile } from "../utils/familyProfiles";
+import { getActiveMember, loadMembers } from "../utils/familyProfiles";
 
 interface AccountMenuProps {
   signedIn: boolean;
   displayName: string;
   onOpen: (tab: AccountTab) => void;
   onSignOut: () => void;
+  onSwitchProfile: (id: string) => void;
 }
 
 const ITEMS: { tab: AccountTab; label: string; icon: string }[] = [
@@ -26,7 +27,7 @@ const ITEMS: { tab: AccountTab; label: string; icon: string }[] = [
   { tab: "help", label: "Help & privacy", icon: "❓" },
 ];
 
-const AccountMenu: React.FC<AccountMenuProps> = ({ signedIn, displayName, onOpen, onSignOut }) => {
+const AccountMenu: React.FC<AccountMenuProps> = ({ signedIn, displayName, onOpen, onSignOut, onSwitchProfile }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const active = getActiveMember();
@@ -91,7 +92,11 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ signedIn, displayName, onOpen
                   key={m.id}
                   type="button"
                   role="menuitem"
-                  onClick={() => m.id !== active?.id && switchProfile(m.id)}
+                  onClick={() => {
+                    if (m.id === active?.id) return;
+                    setOpen(false);
+                    onSwitchProfile(m.id);
+                  }}
                   className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm text-left ${
                     m.id === active?.id ? "bg-amber-400/15 text-amber-200" : "text-slate-200 hover:bg-[#1E222D]"
                   }`}

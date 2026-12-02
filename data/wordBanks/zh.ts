@@ -171,5 +171,40 @@ export const ZH_BANK = `
 女孩|nǚ hái|Girl|👧
 男孩|nán hái|Boy|👦
 孩子|hái zi|Child|🧒
+牛奶|niú nǎi|Milk|🥛
+鸡蛋|jī dàn|Egg|🥚
+面包|miàn bāo|Bread|🍞
+香蕉|xiāng jiāo|Banana|🍌
+茶|chá|Tea|🍵
+水|shuǐ|Water|💧
+天天|tiān tiān|Every day|📅
+人人|rén rén|Everyone|👥
+山羊|shān yáng|Goat|🐐
+小羊|xiǎo yáng|Lamb|🐑
+羊肉|yáng ròu|Mutton|🍖
+牛肉|niú ròu|Beef|🥩
+水牛|shuǐ niú|Water buffalo|🐃
+小牛|xiǎo niú|Calf|🐄
+奶奶|nǎi nai|Grandma|👵
+爷爷|yé ye|Grandpa|👴
+红色|hóng sè|Red|🔴
+红花|hóng huā|Red flower|🌺
+红茶|hóng chá|Black tea|🍵
+绿茶|lǜ chá|Green tea|🍵
+花茶|huā chá|Flower tea|🌼
+茶花|chá huā|Camellia|🌺
+绿色|lǜ sè|Green|🟢
+黑色|hēi sè|Black|⚫
+天黑|tiān hēi|Getting dark|🌃
+太阳|tài yáng|Sun|☀️
+阳光|yáng guāng|Sunshine|🌞
+月光|yuè guāng|Moonlight|🌙
+光明|guāng míng|Bright|💡
+明天|míng tiān|Tomorrow|📅
+明月|míng yuè|Bright moon|🌕
+明年|míng nián|Next year|📅
+今年|jīn nián|This year|📅
+青菜|qīng cài|Green vegetables|🥬
+青山|qīng shān|Green hills|⛰️
 小孩子|xiǎo hái zi|Little child|🧒
 `;
