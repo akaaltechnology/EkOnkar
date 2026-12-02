@@ -3,11 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
+import './bootstrap'; // must stay the first import
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { applyDisplaySettings, watchSystemTheme } from './utils/settings';
 
 import './index.css';
+
+applyDisplaySettings();
+watchSystemTheme();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

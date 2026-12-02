@@ -8,7 +8,7 @@ const langs = Object.keys(LANGUAGE_PACKS) as LanguageCode[];
 
 describe("generated levels", () => {
   test("every language has many more than the original 6 levels", () => {
-    langs.forEach((l) => expect(getTotalLevels(l)).toBeGreaterThanOrEqual(l === "ko" ? 20 : l === "ja" ? 25 : 60));
+    langs.forEach((l) => expect(getTotalLevels(l)).toBeGreaterThanOrEqual(l === "ko" ? 20 : l === "ja" || l === "zh" ? 25 : 60));
   });
 
   test("level numbers are stable (same puzzle every time)", () => {

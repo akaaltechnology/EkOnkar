@@ -81,7 +81,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
   };
 
   return (
-    <main className="flex-1 w-full bg-gradient-to-b from-sky-200 via-amber-50 to-pink-100 text-slate-800">
+    <main className="ek-keep flex-1 w-full bg-gradient-to-b from-sky-200 via-amber-50 to-pink-100 text-slate-800">
       <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

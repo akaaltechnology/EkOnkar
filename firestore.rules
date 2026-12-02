@@ -34,7 +34,7 @@ service cloud.firestore {
     }
 
     function isValidLang(lang) {
-      return lang is string && lang in ['pa', 'en', 'hi', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'ko'];
+      return lang is string && lang in ['pa', 'en', 'hi', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'ko', 'zh'];
     }
 
     function isValidTaskLang(lang) {

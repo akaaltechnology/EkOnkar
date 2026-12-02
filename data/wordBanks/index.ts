@@ -10,6 +10,7 @@ import { PA_BANK } from "./pa";
 import { HI_BANK } from "./hi";
 import { ES_BANK, FR_BANK, DE_BANK, IT_BANK, PT_BANK, RU_BANK } from "./european";
 import { JA_BANK, KO_BANK } from "./asian";
+import { ZH_BANK } from "./zh";
 
 const RAW: Record<LanguageCode, string> = {
   en: EN_BANK,
@@ -23,6 +24,7 @@ const RAW: Record<LanguageCode, string> = {
   ru: RU_BANK,
   ja: JA_BANK,
   ko: KO_BANK,
+  zh: ZH_BANK,
 };
 
 /** Letters/marks only — rejects placeholders, digits and spaces. */

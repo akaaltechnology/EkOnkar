@@ -18,6 +18,7 @@ const LANGUAGE_OFFSETS: Record<LanguageCode, number> = {
   ru: 5,
   ja: 2,
   ko: 4,
+  zh: 0,
 };
 
 export function getUtcDateKey(now: Date = new Date()): string {

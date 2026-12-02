@@ -319,7 +319,7 @@ function toPuzzle(lang: LanguageCode, c: Candidate, seedLen: number, tileKey: st
     difficulty: seedLen,
     // Never show the seed word here: it is the longest answer.
     themeLocal: "🎯",
-    themeEn: `${c.tiles.length}-letter wheel · ${words.length} words`,
+    themeEn: `${c.tiles.length} tiles · ${words.length} words`,
   };
 }
 

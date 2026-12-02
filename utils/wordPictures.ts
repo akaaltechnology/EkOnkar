@@ -52,7 +52,7 @@ function keyOf(meaning: string): string[] {
 
 function buildIndex(): Map<string, string> {
   const m = new Map<string, string>(Object.entries(EXTRA));
-  (["en", "pa", "hi", "es", "fr", "de", "it", "pt", "ru", "ja", "ko"] as LanguageCode[]).forEach(
+  (["en", "pa", "hi", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh"] as LanguageCode[]).forEach(
     (lang) => {
       getWordBank(lang).forEach((b) => {
         if (!b.emoji) return;

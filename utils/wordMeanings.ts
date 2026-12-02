@@ -19,6 +19,7 @@ const SPEECH_LOCALE_MAP: Record<LanguageCode, string> = {
   ru: "ru-RU",
   ja: "ja-JP",
   ko: "ko-KR",
+  zh: "zh-CN",
 };
 
 const POS_EXPANDED: Record<string, string> = {
@@ -68,6 +69,8 @@ export function buildScriptNotes(
       ? "Kana morae"
       : lang === "ko"
       ? "Hangul syllable blocks"
+      : lang === "zh"
+      ? "Chinese characters (Hanzi)"
       : "letters"
   }: ${graphemes.join(" · ")}.`;
 }

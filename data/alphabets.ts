@@ -463,6 +463,69 @@ Z|zê|Zebra|ZE-bra|Zebra|🦓`,
 ㅣ|i|이|i|Tooth|🦷`,
     },
   ],
+  zh: [
+    {
+      title: "拼音 · Pinyin sounds",
+      rows: `
+b|b (bo)|爸爸|bà ba|Dad|👨
+p|p (po)|苹果|píng guǒ|Apple|🍎
+m|m (mo)|妈妈|mā ma|Mom|👩
+f|f (fo)|飞机|fēi jī|Aeroplane|✈️
+d|d (de)|大象|dà xiàng|Elephant|🐘
+t|t (te)|兔子|tù zi|Rabbit|🐰
+n|n (ne)|牛奶|niú nǎi|Milk|🥛
+l|l (le)|老虎|lǎo hǔ|Tiger|🐯
+g|g (ge)|狗|gǒu|Dog|🐶
+k|k (ke)|恐龙|kǒng lóng|Dinosaur|🦕
+h|h (he)|花|huā|Flower|🌸
+j|j (ji)|鸡|jī|Chicken|🐔
+q|q (qi)|气球|qì qiú|Balloon|🎈
+x|x (xi)|西瓜|xī guā|Watermelon|🍉
+zh|zh (zhi)|猪|zhū|Pig|🐷
+ch|ch (chi)|车|chē|Car|🚗
+sh|sh (shi)|书|shū|Book|📖
+r|r (ri)|日|rì|Sun|☀️
+z|z (zi)|字|zì|Character / Word|🀄
+c|c (ci)|草|cǎo|Grass|🌱
+s|s (si)|伞|sǎn|Umbrella|☂️
+y|y (yi)|鱼|yú|Fish|🐟
+w|w (wu)|娃娃|wá wa|Doll|🪆
+a|a|阿姨|ā yí|Auntie|👩
+o|o|哦|ó|Oh!|😮
+e|e|鹅|é|Goose|🪿
+i|i|衣服|yī fu|Clothes|👕
+u|u|乌龟|wū guī|Turtle|🐢
+ü|ü|雨|yǔ|Rain|🌧️`,
+    },
+    {
+      title: "第一批汉字 · First characters",
+      rows: `
+一|yī|一|yī|One|1️⃣
+二|èr|二|èr|Two|2️⃣
+三|sān|三|sān|Three|3️⃣
+人|rén|人|rén|Person|🧑
+口|kǒu|口|kǒu|Mouth|👄
+日|rì|日|rì|Sun / Day|☀️
+月|yuè|月|yuè|Moon / Month|🌙
+山|shān|山|shān|Mountain|⛰️
+水|shuǐ|水|shuǐ|Water|💧
+火|huǒ|火|huǒ|Fire|🔥
+木|mù|木|mù|Tree / Wood|🌳
+大|dà|大|dà|Big|🐘
+小|xiǎo|小|xiǎo|Small|🐭
+中|zhōng|中|zhōng|Middle|🎯
+上|shàng|上|shàng|Up|⬆️
+下|xià|下|xià|Down|⬇️
+天|tiān|天|tiān|Sky|🌤️
+女|nǚ|女|nǚ|Woman / Girl|👧
+子|zǐ|子|zǐ|Child|🧒
+门|mén|门|mén|Door|🚪
+马|mǎ|马|mǎ|Horse|🐎
+鸟|niǎo|鸟|niǎo|Bird|🐦
+雨|yǔ|雨|yǔ|Rain|🌧️
+花|huā|花|huā|Flower|🌸`,
+    },
+  ],
 };
 
 const parsed = new Map<LanguageCode, AlphabetSection[]>();

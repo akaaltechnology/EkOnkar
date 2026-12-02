@@ -16,13 +16,16 @@ export type LanguageCode =
   | "pt"
   | "ru"
   | "ja"
-  | "ko";
+  | "ko"
+  | "zh";
 
 export type AppView =
   | "play"
   | "kids"
   | "review"
   | "profile"
+  | "courses"
+  | "languages"
   | "dashboard"
   | "dictionary"
   | "planner"

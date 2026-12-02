@@ -4,14 +4,18 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Volume2 } from "lucide-react";
+import { getAlphabet } from "../data/alphabets";
+import { speakWord } from "../utils/wordMeanings";
+import { getWordEmoji } from "../utils/wordPictures";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
-import { activeDays, HistoryEntry } from "../utils/history";
+import { HistoryEntry } from "../utils/history";
 import { getLevelProgress } from "../utils/progress";
 import { getTotalLevels } from "../utils/levels";
 import { masteredCount, ReviewItem } from "../utils/review";
 import { StreakState, viewStreak, localDayKey } from "../utils/streak";
+import { BOX_INTERVALS } from "../utils/review";
 
 const AVATARS = ["🦁", "🐯", "🦚", "🐘", "🦜", "🐼", "🦊", "🐨", "🐸", "🦄", "🚀", "⭐", "🌻", "🪁", "👳", "👧", "👦", "👵", "👴"];
 const PROFILE_KEY = "ekonkar_profile_v1";
@@ -71,7 +75,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 }) => {
   const [profile, setProfile] = useState<LocalProfile>(() => loadProfile(signedInName || "Player"));
   const [editing, setEditing] = useState(false);
-  const [filter, setFilter] = useState<"all" | LanguageCode>("all");
 
   const save = (p: LocalProfile) => {
     setProfile(p);
@@ -96,23 +99,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({
   const rank = rankFor(levelsDone);
   const sv = viewStreak(streak);
 
-  // Last 5 weeks of activity, Monday-first
-  const days = useMemo(() => {
-    const active = activeDays(history);
-    const out: { key: string; on: boolean; today: boolean }[] = [];
-    const today = new Date();
-    const start = new Date(today);
-    start.setDate(today.getDate() - 34);
-    for (let i = 0; i < 35; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      const key = localDayKey(d);
-      out.push({ key, on: active.has(key), today: key === localDayKey(today) });
-    }
-    return out;
-  }, [history]);
-
-  const shown = history.filter((h) => filter === "all" || h.language === filter).slice(0, 40);
 
   return (
     <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-8 space-y-6">
@@ -193,86 +179,165 @@ const ProfileView: React.FC<ProfileViewProps> = ({
         ))}
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Activity */}
-        <section className="rounded-2xl bg-[#11141B] border border-slate-800 p-5">
-          <h2 className="text-white font-bold mb-1">Activity · last 5 weeks</h2>
-          <p className="text-xs text-slate-400 mb-4">
-            {noHint} puzzle{noHint === 1 ? "" : "s"} solved without hints
-          </p>
-          <div className="grid grid-cols-7 gap-1.5 max-w-xs">
-            {days.map((d) => (
-              <div
-                key={d.key}
-                title={d.key}
-                className={`aspect-square rounded-md ${d.on ? "bg-emerald-400" : "bg-slate-800"} ${
-                  d.today ? "ring-2 ring-amber-400" : ""
-                }`}
-              />
-            ))}
-          </div>
-        </section>
+      {/* Per-language learning hub */}
+      <LanguageHub
+        language={language}
+        history={history}
+        reviewDeck={reviewDeck}
+        progress={progress}
+        onPlay={onPlay}
+      />
 
-        {/* Per-language progress */}
-        <section className="rounded-2xl bg-[#11141B] border border-slate-800 p-5">
-          <h2 className="text-white font-bold mb-4">Progress by language</h2>
-          <div className="space-y-2.5">
-            {progress
-              .sort((a, b) => b.done - a.done || (a.lang === language ? -1 : 1))
-              .map((p) => (
-                <div key={p.lang} className="flex items-center gap-3 text-sm">
-                  <span className="w-20 shrink-0 text-slate-200 font-semibold">{LANGUAGE_PACKS[p.lang].nameNative}</span>
-                  <div className="flex-1 h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500"
-                      style={{ width: `${Math.min(100, (p.done / Math.max(1, p.total)) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="w-16 text-right text-xs text-slate-400 tabular-nums">
-                    {p.done}/{p.total}
-                  </span>
-                </div>
-              ))}
-          </div>
-        </section>
+    </main>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Per-language hub: calendar, history, words, pronunciation
+// ---------------------------------------------------------------------------
+
+type HubTab = "calendar" | "history" | "words" | "sounds";
+
+const LanguageHub: React.FC<{
+  language: LanguageCode;
+  history: HistoryEntry[];
+  reviewDeck: ReviewItem[];
+  progress: { lang: LanguageCode; done: number; total: number }[];
+  onPlay: () => void;
+}> = ({ language, history, reviewDeck, progress, onPlay }) => {
+  const [lang, setLang] = useState<LanguageCode | "all">(language);
+  const [tab, setTab] = useState<HubTab>("calendar");
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const langs = Object.keys(LANGUAGE_PACKS) as LanguageCode[];
+  const hist = history.filter((h) => lang === "all" || h.language === lang);
+  const words = reviewDeck.filter((w) => lang === "all" || w.language === lang);
+  const prog = lang === "all" ? null : progress.find((p) => p.lang === lang);
+
+  const dayCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    hist.forEach((h) => {
+      const k = localDayKey(new Date(h.at));
+      m.set(k, (m.get(k) || 0) + 1);
+    });
+    return m;
+  }, [hist]);
+
+  const cells = useMemo(() => {
+    const first = new Date(month);
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const out: (Date | null)[] = Array.from({ length: offset }, () => null);
+    for (let d = 1; d <= daysIn; d++) out.push(new Date(month.getFullYear(), month.getMonth(), d));
+    return out;
+  }, [month]);
+
+  const today = localDayKey();
+  const activeThisMonth = cells.filter((d) => d && dayCounts.has(localDayKey(d))).length;
+
+  return (
+    <section className="rounded-2xl bg-[#11141B] border border-slate-800 p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-white font-bold">My languages</h2>
+        <select
+          value={lang}
+          onChange={(e) => setLang(e.target.value as LanguageCode | "all")}
+          className="bg-[#171B24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200"
+          aria-label="Choose language"
+        >
+          <option value="all">All languages</option>
+          {langs.map((l) => (
+            <option key={l} value={l}>
+              {LANGUAGE_PACKS[l].nameNative} · {LANGUAGE_PACKS[l].nameEn}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* History */}
-      <section className="rounded-2xl bg-[#11141B] border border-slate-800 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-white font-bold">History</h2>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as "all" | LanguageCode)}
-            className="bg-[#171B24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200"
-            aria-label="Filter by language"
-          >
-            <option value="all">All languages</option>
-            {langs.map((l) => (
-              <option key={l} value={l}>
-                {LANGUAGE_PACKS[l].nameEn}
-              </option>
-            ))}
-          </select>
+      {prog && (
+        <div className="flex items-center gap-3 text-sm">
+          <span className="text-slate-300">Levels</span>
+          <div className="flex-1 h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${(prog.done / Math.max(1, prog.total)) * 100}%` }} />
+          </div>
+          <span className="text-xs text-slate-400 tabular-nums">{prog.done}/{prog.total}</span>
         </div>
-        {shown.length === 0 ? (
+      )}
+
+      <div className="flex flex-wrap gap-1 bg-[#0E1117] border border-slate-800 rounded-xl p-1 w-fit" role="tablist">
+        {([
+          ["calendar", "📅 Calendar"],
+          ["history", "🕘 History"],
+          ["words", "🔤 My words"],
+          ["sounds", "🔊 Pronunciation"],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`px-3.5 py-2 rounded-lg text-sm ${tab === id ? "bg-amber-400 text-slate-950 font-semibold" : "text-slate-300 hover:text-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "calendar" && (
+        <div className="max-w-md">
+          <div className="flex items-center justify-between mb-3">
+            <button type="button" aria-label="Previous month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="w-9 h-9 rounded-lg hover:bg-[#1E222D] text-slate-300 flex items-center justify-center">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="text-white font-semibold">
+              {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            </div>
+            <button type="button" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="w-9 h-9 rounded-lg hover:bg-[#1E222D] text-slate-300 flex items-center justify-center">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-slate-500 mb-1">
+            {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => <div key={d}>{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {cells.map((d, i) => {
+              if (!d) return <div key={`e${i}`} />;
+              const k = localDayKey(d);
+              const n = dayCounts.get(k) || 0;
+              return (
+                <div
+                  key={k}
+                  title={n ? `${n} puzzle${n > 1 ? "s" : ""} on ${k}` : k}
+                  className={`aspect-square rounded-lg flex flex-col items-center justify-center text-xs tabular-nums ${
+                    n >= 3 ? "bg-emerald-500 text-white" : n > 0 ? "bg-emerald-500/40 text-white" : "bg-[#171B24] text-slate-400"
+                  } ${k === today ? "ring-2 ring-amber-400" : ""}`}
+                >
+                  {d.getDate()}
+                  {n > 0 && <span className="text-[9px] leading-none">●{n > 1 ? n : ""}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-slate-400 mt-3">Played on {activeThisMonth} day{activeThisMonth === 1 ? "" : "s"} this month.</p>
+        </div>
+      )}
+
+      {tab === "history" && (
+        hist.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-slate-400 mb-4">No finished puzzles yet. Your history will show up here.</p>
-            <button
-              type="button"
-              onClick={onPlay}
-              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold"
-            >
+            <p className="text-slate-400 mb-4">No finished puzzles yet in this language.</p>
+            <button type="button" onClick={onPlay} className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold">
               Play a puzzle
             </button>
           </div>
         ) : (
           <ul className="divide-y divide-slate-800">
-            {shown.map((h) => (
+            {hist.slice(0, 50).map((h) => (
               <li key={h.at} className="py-2.5 flex items-center gap-3 text-sm">
-                <span className="text-xl w-8 text-center" aria-hidden="true">
-                  {h.mode === "daily" ? "📅" : "🧩"}
-                </span>
+                <span className="text-xl w-8 text-center" aria-hidden="true">{h.mode === "daily" ? "📅" : "🧩"}</span>
                 <div className="flex-1 min-w-0">
                   <div className="text-slate-100 font-semibold truncate">
                     {h.mode === "daily" ? "Daily puzzle" : `Level ${h.level}`} · {LANGUAGE_PACKS[h.language].nameEn}
@@ -287,9 +352,69 @@ const ProfileView: React.FC<ProfileViewProps> = ({
               </li>
             ))}
           </ul>
-        )}
-      </section>
-    </main>
+        )
+      )}
+
+      {tab === "words" && (
+        words.length === 0 ? (
+          <p className="text-slate-400 py-6 text-center">Words you solve will appear here with their meaning and sound.</p>
+        ) : (
+          <ul className="grid sm:grid-cols-2 gap-2">
+            {words.slice(0, 200).map((w) => {
+              const stars = Math.min(5, w.box);
+              return (
+                <li key={w.id} className="flex items-center gap-3 rounded-xl bg-[#171B24] border border-slate-800 px-3 py-2.5">
+                  <span className="text-2xl w-8 text-center" aria-hidden="true">
+                    {getWordEmoji(w.language, w.word, w.meaningEn) || "🔤"}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-white font-semibold truncate">{w.word}</div>
+                    <div className="text-xs text-slate-400 truncate">
+                      {w.language === "en" ? w.meaningEn : `${w.translit} · ${w.meaningEn}`}
+                    </div>
+                    <div className="text-[10px] text-amber-300" aria-label={`Mastery ${stars} of 5`}>
+                      {"★".repeat(stars)}{"☆".repeat(5 - stars)}
+                      <span className="text-slate-500"> · next review in {BOX_INTERVALS[w.box]}d</span>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => speakWord(w.word, w.language)} aria-label={`Hear ${w.word}`} className="w-9 h-9 rounded-lg bg-[#1E222D] hover:bg-slate-700 text-amber-300 flex items-center justify-center">
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      )}
+
+      {tab === "sounds" && (
+        lang === "all" ? (
+          <p className="text-slate-400 py-6 text-center">Choose a language above to practise its sounds.</p>
+        ) : (
+          <div className="space-y-4">
+            {getAlphabet(lang).map((sec) => (
+              <div key={sec.title}>
+                <h3 className="text-sm font-semibold text-slate-300 mb-2">{sec.title}</h3>
+                <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">
+                  {sec.entries.map((e) => (
+                    <button
+                      key={e.letter}
+                      type="button"
+                      onClick={() => speakWord(e.word ? `${e.letter}, ${e.word}` : e.letter, lang)}
+                      className="rounded-xl bg-[#171B24] border border-slate-800 hover:border-amber-400 py-2 text-center"
+                      aria-label={`${e.letter}, says ${e.sound}`}
+                    >
+                      <div className="text-2xl font-bold text-white">{e.letter}</div>
+                      <div className="text-[10px] text-slate-400 truncate px-1">{e.sound}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+    </section>
   );
 };
 

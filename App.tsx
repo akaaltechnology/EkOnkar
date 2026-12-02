@@ -34,6 +34,12 @@ import { getLevelPuzzle, getTotalLevels } from "./utils/levels";
 import { getWordEmoji } from "./utils/wordPictures";
 import { addHistory, HistoryEntry, loadHistory } from "./utils/history";
 import KidsView from "./components/KidsView";
+import LanguagesView from "./components/LanguagesView";
+import AccountCenter, { AccountTab } from "./components/AccountCenter";
+import AccountMenu from "./components/AccountMenu";
+import { getActiveMember, isMainProfile } from "./utils/familyProfiles";
+import CoursesView, { CertificateFromLink } from "./components/CoursesView";
+import { signOutUser } from "./services/firebase";
 import ProfileView from "./components/ProfileView";
 import { getLevelProgress, saveCurrentLevel, unlockLevel } from "./utils/progress";
 import { generatePuzzle } from "./services/geminiService";
@@ -171,6 +177,9 @@ const App: React.FC = () => {
 
   const [activeView, setActiveView] = useState<AppView>("play");
   const [showLevelMap, setShowLevelMap] = useState(false);
+  const [accountTab, setAccountTab] = useState<AccountTab>("profile");
+  const [linkParams] = useState(() => new URLSearchParams(window.location.search));
+  const [showCertFromLink, setShowCertFromLink] = useState(() => linkParams.has("cert"));
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [unlockedLevel, setUnlockedLevel] = useState(() => getLevelProgress(initialLang).unlocked);
   const [streak, setStreak] = useState<StreakState>(() => loadStreak());
@@ -342,7 +351,8 @@ const App: React.FC = () => {
   const ui = activePack.ui;
   const showEnglishSub = bilingualMode && state.language !== "en";
 
-  const isCloudSynced = isUserVerified(authUser);
+  // Child profiles keep their progress on this device only.
+  const isCloudSynced = isUserVerified(authUser) && isMainProfile();
   const effectiveLangStats = isCloudSynced ? cloudLangStats : localLangStats;
   const effectiveSessions = isCloudSynced ? cloudSessions : localSessions;
   const effectiveVocab = isCloudSynced ? cloudVocab : localVocab;
@@ -1015,6 +1025,36 @@ const App: React.FC = () => {
     setCurrentGuess("");
     loadLevel(Math.min(getLevelProgress(newLang).current, getTotalLevels(newLang)), true, newLang);
   };
+
+  // Links shared by teachers: ?lang=pa&level=5, ?lang=pa&view=kids|daily|course|languages
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    deepLinkHandled.current = true;
+    const lang = linkParams.get("lang") as LanguageCode | null;
+    const view = linkParams.get("view");
+    const level = Number(linkParams.get("level") || "0");
+    if (!lang && !view && !level) return;
+    const target = lang && LANGUAGE_PACKS[lang] ? lang : state.language;
+    if (level > 0) {
+      const lvl = Math.min(level, getTotalLevels(target));
+      unlockLevel(target, lvl);
+      setPlayMode("levels");
+      setActiveView("play");
+      loadLevel(lvl, true, target);
+    } else if (target !== state.language) {
+      loadLevel(Math.min(getLevelProgress(target).current, getTotalLevels(target)), true, target);
+    }
+    if (view === "kids") setActiveView("kids");
+    else if (view === "course") setActiveView("courses");
+    else if (view === "languages") setActiveView("languages");
+    else if (view === "daily") {
+      setPlayMode("daily");
+      setActiveView("play");
+    }
+    if (!linkParams.has("cert")) window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleOpenDailyForLanguage = (lang: LanguageCode) => {
     playSfx("click");
@@ -2099,7 +2139,8 @@ const App: React.FC = () => {
                 ["dashboard", "Dashboard"],
                 ["kids", "Kids 🧒"],
                 ["review", "Review"],
-                ["profile", "Profile"],
+                ["courses", "Courses 🎓"],
+                ["languages", "Languages 🌍"],
                 ["dictionary", "Meanings"],
                 ["planner", "Planner"],
                 ["plans", "Plans"],
@@ -2149,23 +2190,18 @@ const App: React.FC = () => {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
+            <AccountMenu
+              signedIn={Boolean(authUser)}
+              displayName={cloudProfile?.displayName || authUser?.displayName || "Account"}
+              onOpen={(tab) => {
                 playSfx("click");
+                setAccountTab(tab);
                 setActiveView("account");
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors whitespace-nowrap shrink-0"
-            >
-              <UserIcon className="w-3.5 h-3.5" />
-              <span>
-                {authUser
-                  ? cloudProfile?.displayName ||
-                    authUser.displayName ||
-                    "Account"
-                  : "Sign In"}
-              </span>
-            </button>
+              onSignOut={() => {
+                void signOutUser();
+              }}
+            />
           </div>
         </div>
       </header>
@@ -2181,7 +2217,8 @@ const App: React.FC = () => {
             ["dashboard", "Dashboard"],
             ["kids", "Kids 🧒"],
                 ["review", "Review"],
-                ["profile", "Profile"],
+                ["courses", "Courses 🎓"],
+                ["languages", "Languages 🌍"],
                 ["dictionary", "Meanings"],
             ["planner", "Planner"],
             ["plans", "Plans"],
@@ -2204,6 +2241,20 @@ const App: React.FC = () => {
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
+        {showCertFromLink && (
+          <CertificateFromLink
+            params={linkParams}
+            onClose={() => {
+              setShowCertFromLink(false);
+              window.history.replaceState(null, "", window.location.pathname);
+            }}
+          />
+        )}
+        {getActiveMember() && !isMainProfile() && activeView !== "kids" && (
+          <div className="w-full bg-sky-500/15 border-b border-sky-500/30 text-sky-100 text-sm px-4 py-2 text-center">
+            {getActiveMember()!.avatar} Playing as <b>{getActiveMember()!.name}</b> · progress is saved on this device
+          </div>
+        )}
         {activeView === "kids" ? (
           <KidsView language={state.language} playSfx={playSfx} />
         ) : activeView === "profile" ? (
@@ -2297,41 +2348,92 @@ const App: React.FC = () => {
             userEmail={authUser?.email || null}
           />
         ) : activeView === "account" ? (
+          <AccountCenter
+            tab={accountTab}
+            onTab={setAccountTab}
+            displayName={cloudProfile?.displayName || authUser?.displayName || "Me"}
+            language={state.language}
+            onChangeLanguage={handleLanguageChange}
+            soundEnabled={soundEnabled}
+            onToggleSound={toggleSound}
+            bilingualMode={bilingualMode}
+            onToggleBilingual={toggleBilingualMode}
+            onOpenCourses={() => setActiveView("courses")}
+            renderProfile={() => (
+          <ProfileView
+                language={state.language}
+                history={history}
+                streak={streak}
+                reviewDeck={reviewDeck}
+                signedInName={authUser?.displayName || null}
+                onOpenAccount={() => setActiveView("account")}
+                onPlay={() => setActiveView("play")}
+              />
+            )}
+            renderSecurity={() => (
           <AccountView
-            authUser={authUser}
-            profile={cloudProfile}
-            security={cloudSecurity}
-            activeLanguage={state.language}
-            localSubscriptionTier={effectiveSubTier}
-            onRefreshVerification={async () => {
-              if (!authUser) return;
-              await authUser.reload();
-              const reloaded = auth.currentUser;
-              setAuthUser(reloaded);
-              setVerificationTick((t) => t + 1);
-              if (isUserVerified(reloaded)) {
-                await ensureUserDocuments(
-                  reloaded!,
-                  state.language,
-                  state.score
-                );
-                showTemporaryMessage(
-                  "Account Verified",
-                  "success",
-                  "Cloud sync activated"
-                );
-              } else {
-                showTemporaryMessage(
-                  "Still Pending",
-                  "info",
-                  "Check your email verification link or verify via SMS"
-                );
-              }
+                authUser={authUser}
+                profile={cloudProfile}
+                security={cloudSecurity}
+                activeLanguage={state.language}
+                localSubscriptionTier={effectiveSubTier}
+                onRefreshVerification={async () => {
+                  if (!authUser) return;
+                  await authUser.reload();
+                  const reloaded = auth.currentUser;
+                  setAuthUser(reloaded);
+                  setVerificationTick((t) => t + 1);
+                  if (isUserVerified(reloaded)) {
+                    await ensureUserDocuments(
+                      reloaded!,
+                      state.language,
+                      state.score
+                    );
+                    showTemporaryMessage(
+                      "Account Verified",
+                      "success",
+                      "Cloud sync activated"
+                    );
+                  } else {
+                    showTemporaryMessage(
+                      "Still Pending",
+                      "info",
+                      "Check your email verification link or verify via SMS"
+                    );
+                  }
+                }}
+                onSecurityEventToast={(msg) =>
+                  showTemporaryMessage(msg, "success")
+                }
+                onOpenPlans={() => setActiveView("plans")}
+              />
+            )}
+            renderPlans={() => (
+          <SubscriptionPlansView
+                currentTier={effectiveSubTier}
+                currentStatus={effectiveSubStatus}
+                isSignedIn={Boolean(authUser)}
+                onSelectPlan={handleSelectPlan}
+                onOpenAccount={() => setActiveView("account")}
+                userId={authUser?.uid || null}
+                userEmail={authUser?.email || null}
+              />
+            )}
+          />
+        ) : activeView === "courses" ? (
+          <CoursesView
+            language={state.language}
+            playSfx={playSfx}
+            defaultName={getActiveMember()?.name && getActiveMember()?.id !== "main" ? getActiveMember()!.name : cloudProfile?.displayName || authUser?.displayName || "Player"}
+          />
+        ) : activeView === "languages" ? (
+          <LanguagesView
+            language={state.language}
+            onPlayLanguage={(lang) => {
+              handleLanguageChange(lang);
+              setPlayMode("levels");
+              setActiveView("play");
             }}
-            onSecurityEventToast={(msg) =>
-              showTemporaryMessage(msg, "success")
-            }
-            onOpenPlans={() => setActiveView("plans")}
           />
         ) : (
           <>
