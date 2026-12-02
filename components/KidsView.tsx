@@ -8,9 +8,8 @@ import Emoji from "./Emoji";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { AlphabetEntry, getAlphabet } from "../data/alphabets";
-import { getWordBank } from "../data/wordBanks";
 import { speakWord } from "../utils/wordMeanings";
-import Confetti from "./Confetti";
+import PictureQuest from "./PictureQuest";
 
 type Sfx = "select" | "correct" | "bonus" | "error" | "win" | "click";
 
@@ -25,8 +24,6 @@ const TILE_COLORS = [
   "bg-violet-500", "bg-fuchsia-600", "bg-teal-600", "bg-pink-600", "bg-blue-600", "bg-red-500",
 ];
 
-const CHEERS = ["Shabash! 🎉", "Great job! ⭐", "Wow! 🌟", "You got it! 🙌", "Super! 🚀", "Brilliant! 🦁"];
-const TRY_AGAIN = ["Try again! 💪", "Almost! 🙂", "Have another go! 🌈"];
 
 const STARS_KEY = "ekonkar_kids_stars_v1";
 
@@ -38,14 +35,6 @@ function loadStars(): number {
   }
 }
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 /** Sheru the lion: the friendly guide who cheers kids on. */
 const Mascot: React.FC<{ text: string }> = ({ text }) => (
@@ -62,6 +51,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
   const [tab, setTab] = useState<"abc" | "match">("abc");
   const [open, setOpen] = useState<AlphabetEntry | null>(null);
   const [stars, setStars] = useState<number>(() => loadStars());
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => setLang(language), [language]);
 
@@ -84,6 +74,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
   return (
     <main className="ek-keep flex-1 w-full bg-gradient-to-b from-sky-200 via-amber-50 to-pink-100 text-slate-800">
       <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+        {!playing && (<>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
@@ -138,6 +129,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
             </button>
           ))}
         </div>
+        </>)}
 
         {tab === "abc" ? (
           <>
@@ -174,7 +166,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
             ))}
           </>
         ) : (
-          <PictureMatch lang={lang} playSfx={playSfx} onCorrect={addStar} />
+          <PictureQuest lang={lang} playSfx={playSfx} onCorrect={addStar} onPlayingChange={setPlaying} />
         )}
       </div>
 
@@ -228,120 +220,5 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
   );
 };
 
-/** Show a picture; pick the matching word from three choices. */
-const PictureMatch: React.FC<{
-  lang: LanguageCode;
-  playSfx: (s: Sfx) => void;
-  onCorrect: () => void;
-}> = ({ lang, playSfx, onCorrect }) => {
-  const items = useMemo(() => {
-    const seen = new Set<string>();
-    const fromBank = getWordBank(lang).filter((w) => w.emoji);
-    const fromAbc = getAlphabet(lang)
-      .flatMap((s) => s.entries)
-      .filter((e) => e.word && e.emoji)
-      .map((e) => ({ word: e.word!, translit: e.roman || e.word!, meaningEn: e.meaning || "", emoji: e.emoji }));
-    return [...fromAbc, ...fromBank].filter((w) => {
-      if (seen.has(w.emoji!) || seen.has(w.word)) return false;
-      seen.add(w.emoji!);
-      seen.add(w.word);
-      return true;
-    });
-  }, [lang]);
-
-  const makeRound = () => {
-    const [answer, ...rest] = shuffle(items);
-    return { answer, options: shuffle([answer, ...rest.slice(0, 2)]) };
-  };
-
-  const [round, setRound] = useState(makeRound);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [streak, setStreak] = useState(0);
-  const [mascot, setMascot] = useState("Which word matches the picture?");
-  const [party, setParty] = useState(0);
-
-  useEffect(() => {
-    setRound(makeRound());
-    setPicked(null);
-    setStreak(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, items]);
-
-  if (items.length < 3) return <p className="text-slate-600">More pictures for this language are coming soon.</p>;
-
-  const choose = (w: string) => {
-    if (picked === round.answer.word) return;
-    setPicked(w);
-    if (w === round.answer.word) {
-      playSfx("correct");
-      speakWord(round.answer.word, lang);
-      onCorrect();
-      const s = streak + 1;
-      setStreak(s);
-      setMascot(CHEERS[s % CHEERS.length]);
-      if (s % 5 === 0) setParty((p) => p + 1);
-      window.setTimeout(() => {
-        setRound(makeRound());
-        setPicked(null);
-        setMascot("Which word matches the picture?");
-      }, 1300);
-    } else {
-      playSfx("error");
-      setStreak(0);
-      setMascot(TRY_AGAIN[Math.floor(Math.random() * TRY_AGAIN.length)]);
-    }
-  };
-
-  return (
-    <div className="space-y-5">
-      {party > 0 && <Confetti key={party} />}
-      <Mascot text={mascot} />
-      <div className="bg-white rounded-[2rem] shadow-lg p-6 sm:p-8 max-w-xl mx-auto text-center">
-        <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
-          🔥 {streak} in a row
-        </div>
-        <div key={round.answer.word} className="ek-bounce-in text-[7rem] leading-none my-2" role="img" aria-label="Picture to match">
-          <Emoji e={round.answer.emoji} size={120} />
-        </div>
-        <div className="grid gap-3 mt-6">
-          {round.options.map((o) => {
-            const state =
-              picked === null
-                ? "idle"
-                : o.word === round.answer.word && picked === o.word
-                ? "right"
-                : o.word === picked
-                ? "wrong"
-                : "idle";
-            return (
-              <button
-                key={o.word}
-                type="button"
-                onClick={() => choose(o.word)}
-                className={`py-4 rounded-2xl text-2xl font-extrabold shadow transition-transform hover:scale-[1.02] ${
-                  state === "right"
-                    ? "bg-emerald-500 text-white"
-                    : state === "wrong"
-                    ? "bg-rose-400 text-white animate-[wiggle_0.4s]"
-                    : "bg-amber-100 text-slate-800 hover:bg-amber-200"
-                }`}
-              >
-                {o.word}
-                {lang !== "en" && <span className="block text-sm font-semibold opacity-70">{o.translit}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={() => speakWord(round.answer.word, lang)}
-          className="mt-5 text-sky-600 font-bold"
-        >
-          🔊 Hear the word
-        </button>
-      </div>
-    </div>
-  );
-};
 
 export default KidsView;
