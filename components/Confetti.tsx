@@ -3,44 +3,32 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect } from "react";
+import confetti from "canvas-confetti";
 
-const COLORS = ["#F59E0B", "#EF4444", "#10B981", "#3B82F6", "#EC4899", "#A855F7", "#FACC15"];
+const COLORS = ["#FF7A2F", "#7C4DFF", "#22C58B", "#FFC53D", "#FF5C8A", "#36B5FF"];
 
-/** Lightweight CSS confetti burst. Hidden for people who prefer reduced motion. */
+/**
+ * Celebration burst using canvas-confetti (ISC licence). Two side cannons and a shower of
+ * stars. Skipped for people who prefer reduced motion.
+ */
 const Confetti: React.FC<{ pieces?: number }> = ({ pieces = 70 }) => {
-  const bits = useMemo(
-    () =>
-      Array.from({ length: pieces }, (_, i) => ({
-        left: Math.random() * 100,
-        delay: Math.random() * 0.6,
-        duration: 1.8 + Math.random() * 1.6,
-        size: 6 + Math.random() * 8,
-        rotate: Math.random() * 360,
-        color: COLORS[i % COLORS.length],
-        round: i % 3 === 0,
-      })),
-    [pieces]
-  );
-  return (
-    <div className="ek-confetti pointer-events-none fixed inset-0 overflow-hidden z-[60]" aria-hidden="true">
-      {bits.map((b, i) => (
-        <span
-          key={i}
-          style={{
-            left: `${b.left}%`,
-            width: b.size,
-            height: b.round ? b.size : b.size * 0.45,
-            background: b.color,
-            borderRadius: b.round ? "50%" : 2,
-            animationDelay: `${b.delay}s`,
-            animationDuration: `${b.duration}s`,
-            transform: `rotate(${b.rotate}deg)`,
-          }}
-        />
-      ))}
-    </div>
-  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const fire = confetti;
+    const base = { colors: COLORS, ticks: 220, zIndex: 70, disableForReducedMotion: true };
+    fire({ ...base, particleCount: Math.round(pieces * 0.6), angle: 60, spread: 70, origin: { x: 0, y: 0.75 } });
+    fire({ ...base, particleCount: Math.round(pieces * 0.6), angle: 120, spread: 70, origin: { x: 1, y: 0.75 } });
+    const t = window.setTimeout(() => {
+      fire({ ...base, particleCount: pieces, spread: 120, startVelocity: 28, scalar: 1.2, shapes: ["star", "circle"], origin: { x: 0.5, y: 0.3 } });
+    }, 250);
+    return () => {
+      window.clearTimeout(t);
+      fire.reset();
+    };
+  }, [pieces]);
+  return null;
 };
 
 export default Confetti;

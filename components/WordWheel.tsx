@@ -21,16 +21,17 @@ interface WordWheelProps {
 }
 
 /** Bright tile colours (kid-friendly); white text stays readable on each. */
+// Glossy candy tiles (brand palette). Each is a top-to-bottom gradient.
 const TILE_COLORS = [
-  "bg-rose-500",
-  "bg-orange-500",
-  "bg-emerald-600",
-  "bg-sky-600",
-  "bg-violet-600",
-  "bg-pink-600",
-  "bg-teal-600",
-  "bg-indigo-600",
-  "bg-amber-600",
+  "bg-gradient-to-b from-[#FF9A5C] to-[#F2611A]",
+  "bg-gradient-to-b from-[#A47BFF] to-[#6A3FE6]",
+  "bg-gradient-to-b from-[#3FDBA2] to-[#14A774]",
+  "bg-gradient-to-b from-[#5CC8FF] to-[#1E86E0]",
+  "bg-gradient-to-b from-[#FF86B0] to-[#E2477D]",
+  "bg-gradient-to-b from-[#FFCF4D] to-[#F09A00]",
+  "bg-gradient-to-b from-[#34D1D1] to-[#0E9AA7]",
+  "bg-gradient-to-b from-[#8C8CFF] to-[#4B4BD6]",
+  "bg-gradient-to-b from-[#FFA36B] to-[#E9531C]",
 ];
 
 const WordWheel: React.FC<WordWheelProps> = ({
@@ -400,7 +401,7 @@ const WordWheel: React.FC<WordWheelProps> = ({
                   ${
                     isSelected
                       ? "bg-white !text-slate-950 ring-4 ring-amber-300 shadow-[0_0_22px_rgba(245,158,11,0.6)] scale-110"
-                      : `${tileColor} shadow-[inset_0_-4px_0_rgba(0,0,0,0.18),0_6px_14px_rgba(0,0,0,0.35)] hover:scale-105 hover:brightness-110`
+                      : `${tileColor} shadow-[inset_0_-5px_0_rgba(0,0,0,0.2),inset_0_2px_0_rgba(255,255,255,0.35),0_8px_16px_-4px_rgba(0,0,0,0.35)] [text-shadow:0_2px_0_rgba(0,0,0,0.18)] hover:scale-105 hover:brightness-110`
                   }
                 `}
                 style={{

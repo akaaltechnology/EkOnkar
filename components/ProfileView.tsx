@@ -4,6 +4,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import Emoji from "./Emoji";
 import { ChevronLeft, ChevronRight, Pencil, Volume2 } from "lucide-react";
 import { getAlphabet } from "../data/alphabets";
 import { speakWord } from "../utils/wordMeanings";
@@ -129,7 +130,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
               <h1 className="text-3xl font-extrabold">{profile.name}</h1>
             )}
             <p className="font-bold mt-1">
-              {rank.emoji} {rank.title}
+              <Emoji e={rank.emoji} size="1.2em" /> {rank.title}
               {rank.next > levelsDone && (
                 <span className="font-semibold opacity-75"> · {rank.next - levelsDone} levels to next rank</span>
               )}
@@ -172,7 +173,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
           { label: "Words mastered", value: mastered, emoji: "🧠" },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl bg-[#11141B] border border-slate-800 p-4">
-            <div className="text-2xl">{s.emoji}</div>
+            <Emoji e={s.emoji} size={30} />
             <div className="text-2xl font-bold text-white tabular-nums mt-1">{s.value}</div>
             <div className="text-xs text-slate-400">{s.label}</div>
           </div>
@@ -365,7 +366,7 @@ const LanguageHub: React.FC<{
               return (
                 <li key={w.id} className="flex items-center gap-3 rounded-xl bg-[#171B24] border border-slate-800 px-3 py-2.5">
                   <span className="text-2xl w-8 text-center" aria-hidden="true">
-                    {getWordEmoji(w.language, w.word, w.meaningEn) || "🔤"}
+                    <Emoji e={getWordEmoji(w.language, w.word, w.meaningEn) || "🔤"} size={28} />
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="text-white font-semibold truncate">{w.word}</div>

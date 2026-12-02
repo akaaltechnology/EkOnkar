@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
+import Emoji from "./Emoji";
 import { getWordEmoji } from "../utils/wordPictures";
 import {
   X,
@@ -151,7 +152,7 @@ const WordMeaningModal: React.FC<WordMeaningModalProps> = ({
                   role="img"
                   aria-label={`Picture: ${detail.meaningEn}`}
                 >
-                  {wordEmoji}
+                  <Emoji e={wordEmoji} size={56} />
                 </div>
               )}
               <p className="text-lg font-semibold text-white">{detail.meaningEn}</p>

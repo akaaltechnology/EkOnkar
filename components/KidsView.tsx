@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import Emoji from "./Emoji";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { AlphabetEntry, getAlphabet } from "../data/alphabets";
@@ -49,7 +50,7 @@ function shuffle<T>(arr: T[]): T[] {
 /** Sheru the lion: the friendly guide who cheers kids on. */
 const Mascot: React.FC<{ text: string }> = ({ text }) => (
   <div className="flex items-end gap-2">
-    <div className="ek-float text-5xl sm:text-6xl select-none" aria-hidden="true">🦁</div>
+    <div className="ek-float select-none shrink-0"><Emoji e="🦁" size={64} /></div>
     <div className="relative bg-white text-slate-800 rounded-2xl rounded-bl-sm px-4 py-2.5 shadow-md text-sm sm:text-base font-semibold max-w-xs" aria-live="polite">
       {text}
     </div>
@@ -161,7 +162,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
                         {e.letter}
                       </span>
                       <span className="mt-1 w-full rounded-2xl bg-white/90 py-1.5 flex flex-col items-center">
-                        <span className="text-3xl leading-none" aria-hidden="true">{e.emoji}</span>
+                        <Emoji e={e.emoji} size={34} />
                         <span className="text-xs font-bold text-slate-700 mt-1 truncate max-w-full px-1">
                           {e.word ?? "—"}
                         </span>
@@ -198,7 +199,7 @@ const KidsView: React.FC<KidsViewProps> = ({ language, playSfx, onEarnStars }) =
             <div className="text-slate-500 font-semibold mt-1">says “{open.sound}”</div>
             {open.word ? (
               <>
-                <div className="text-7xl my-4 ek-bounce-in" aria-hidden="true">{open.emoji}</div>
+                <div className="my-4 ek-bounce-in flex justify-center"><Emoji e={open.emoji} size={96} /></div>
                 <div className="text-3xl font-extrabold text-slate-900">{open.word}</div>
                 <div className="text-slate-500">
                   {open.roman && open.roman !== open.word.toLowerCase() ? `${open.roman} · ` : ""}
@@ -300,7 +301,7 @@ const PictureMatch: React.FC<{
           🔥 {streak} in a row
         </div>
         <div key={round.answer.word} className="ek-bounce-in text-[7rem] leading-none my-2" role="img" aria-label="Picture to match">
-          {round.answer.emoji}
+          <Emoji e={round.answer.emoji} size={120} />
         </div>
         <div className="grid gap-3 mt-6">
           {round.options.map((o) => {

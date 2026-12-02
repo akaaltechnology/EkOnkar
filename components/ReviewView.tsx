@@ -4,6 +4,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import Emoji from "./Emoji";
 import {
   Brain,
   CheckCircle2,
@@ -146,7 +147,7 @@ const ReviewView: React.FC<ReviewViewProps> = ({
           </p>
           {getWordEmoji(language, current.word, current.meaningEn) && (
             <div className="ek-bounce-in text-6xl mb-2" role="img" aria-label={current.meaningEn} key={current.id}>
-              {getWordEmoji(language, current.word, current.meaningEn)}
+              <Emoji e={getWordEmoji(language, current.word, current.meaningEn)} size={72} />
             </div>
           )}
           <p className="text-2xl font-bold text-white mb-3">{current.meaningEn}</p>

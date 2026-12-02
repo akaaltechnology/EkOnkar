@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import Emoji from "./Emoji";
 import { createPortal } from "react-dom";
 import { Lock, Volume2, X } from "lucide-react";
 import { LanguageCode } from "../types";
@@ -194,7 +195,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl" aria-hidden="true">{l.emoji}</span>
+                  <Emoji e={l.emoji} size={36} />
                   <span className="text-xs font-semibold text-slate-400">
                     {locked ? <Lock className="w-4 h-4" /> : done ? "✅ Passed" : `Lesson ${i + 1}`}
                   </span>
@@ -261,7 +262,7 @@ const TeachStep: React.FC<{ lang: LanguageCode; lesson: LessonKind; onStartQuiz:
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-white">{meta.emoji} {meta.title}</h1>
+        <h1 className="text-2xl font-bold text-white"><Emoji e={meta.emoji} size="1.1em" /> {meta.title}</h1>
         <p className="text-slate-300 mt-1">{meta.goal}.</p>
       </div>
       <div className="rounded-xl bg-sky-500/10 border border-sky-500/30 px-4 py-3 text-sm text-sky-100">
@@ -281,7 +282,7 @@ const TeachStep: React.FC<{ lang: LanguageCode; lesson: LessonKind; onStartQuiz:
               heard.has(i) ? "border-emerald-500/50" : "border-slate-700 hover:border-amber-400"
             }`}
           >
-            <span className="text-5xl w-16 text-center shrink-0" aria-hidden="true">{c.emoji}</span>
+            <span className="w-16 grid place-items-center shrink-0"><Emoji e={c.emoji} size={52} /></span>
             <span className="flex-1 min-w-0">
               <span className="block text-3xl font-bold text-white break-words leading-tight">{c.big}</span>
               {c.roman && <span className="block text-sm text-amber-300">{lesson === "letters" ? `name: ${c.roman}` : c.roman}</span>}

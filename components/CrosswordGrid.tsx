@@ -144,10 +144,10 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                     !isMasked
                       ? "invisible pointer-events-none"
                       : revealed
-                      ? "bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 shadow-[0_4px_16px_rgba(245,158,11,0.28)] border border-amber-300/60 cursor-pointer hover:brightness-105"
+                      ? "bg-gradient-to-b from-[#FFA05C] to-[#F2691E] text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.18),inset_0_2px_0_rgba(255,255,255,0.3),0_6px_14px_-6px_rgba(242,105,30,0.7)] [text-shadow:0_1px_0_rgba(0,0,0,0.2)] cursor-pointer hover:brightness-105 ek-cell-pop"
                       : hinted
                       ? "bg-[#1A2434] border border-sky-400/70 text-sky-300 cursor-default"
-                      : "bg-[#171A21] border border-slate-700/70 text-transparent cursor-default"
+                      : "bg-[#171A21] border-2 border-slate-700/70 shadow-[inset_0_-3px_0_rgba(0,0,0,0.07)] text-transparent cursor-default"
                   }
                 `}
                 style={{
@@ -156,7 +156,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
               >
                 {isMasked && (
                   <span
-                    className={`font-semibold leading-none select-none transition-opacity duration-200 ${
+                    className={`font-extrabold leading-none select-none transition-opacity duration-200 ${
                       revealed || hinted ? "opacity-100" : "opacity-0"
                     }`}
                   >

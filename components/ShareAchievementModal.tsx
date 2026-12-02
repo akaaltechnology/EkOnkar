@@ -65,22 +65,22 @@ const ShareAchievementModal: React.FC<ShareAchievementModalProps> = ({
 
     // Header brand text
     ctx.fillStyle = "#94A3B8";
-    ctx.font = "600 22px Plus Jakarta Sans, sans-serif";
+    ctx.font = "600 22px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText("EKONKAR · MULTILINGUAL WORD WHEEL", 72, 92);
 
     // Language badge text
     ctx.fillStyle = "#FBBF24";
-    ctx.font = "600 24px Plus Jakarta Sans, sans-serif";
+    ctx.font = "600 24px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(`${pack.nameNative} · ${pack.nameEn}`, 72, 140);
 
     // Achievement title
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "700 58px Plus Jakarta Sans, sans-serif";
+    ctx.font = "700 58px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(achievement.title, 72, 238);
 
     // Description
     ctx.fillStyle = "#CBD5E1";
-    ctx.font = "400 28px Plus Jakarta Sans, sans-serif";
+    ctx.font = "400 28px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(achievement.description.slice(0, 68), 72, 295);
 
     // Divider
@@ -93,24 +93,24 @@ const ShareAchievementModal: React.FC<ShareAchievementModalProps> = ({
 
     // Metrics row
     ctx.fillStyle = "#94A3B8";
-    ctx.font = "500 20px Plus Jakarta Sans, sans-serif";
+    ctx.font = "500 20px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText("PLAYER", 72, 412);
     ctx.fillText("TOTAL SCORE", 460, 412);
     ctx.fillText("WORDS SOLVED", 780, 412);
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "700 34px Plus Jakarta Sans, sans-serif";
+    ctx.font = "700 34px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(playerName.slice(0, 18), 72, 462);
     ctx.fillText(totalScore.toLocaleString(), 460, 462);
     ctx.fillText(String(wordsSolvedCount), 780, 462);
 
     ctx.fillStyle = "#64748B";
-    ctx.font = "500 20px Plus Jakarta Sans, sans-serif";
+    ctx.font = "500 20px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(`@${playerHandle}`, 72, 502);
 
     // Footer date
     ctx.fillStyle = "#64748B";
-    ctx.font = "500 20px Plus Jakarta Sans, sans-serif";
+    ctx.font = "500 20px 'Baloo 2', 'Baloo Paaji 2', 'Baloo Bhai 2', sans-serif";
     ctx.fillText(
       `Earned ${new Date().toLocaleDateString()} · ${appUrl.replace(/^https?:\/\//, "")}`,
       72,

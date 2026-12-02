@@ -69,6 +69,9 @@ import {
   updateSubscriptionInCloud,
 } from "./services/firebase";
 import FooterLeftContent from "./components/FooterLeftContent";
+import { DesktopNav, MobileTabBar } from "./components/AppNav";
+import Emoji from "./components/Emoji";
+import { motion } from "motion/react";
 import {
   AchievementDef,
   AppNotification,
@@ -186,6 +189,13 @@ const App: React.FC = () => {
     else run();
   };
   const PROTECTED_TABS: AccountTab[] = ["family", "security", "plan"];
+  const navigateTo = (viewKey: AppView) => {
+    playSfx("click");
+    if (viewKey === "plans") requireParent("Parents only", () => setActiveView(viewKey));
+    else setActiveView(viewKey);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+
   const openAccountTab = (tab: AccountTab) => {
     const go = () => {
       setAccountTab(tab);
@@ -1959,7 +1969,12 @@ const App: React.FC = () => {
       aria-label={ui.levelComplete}
     >
       <Confetti />
-      <div className="relative bg-[#14171F] border border-slate-700/80 rounded-2xl p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center animate-[pop_0.35s_ease-out]">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 320, damping: 22 }}
+        className="relative bg-[#14171F] border border-slate-700/80 rounded-[28px] p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center"
+      >
         <button
           type="button"
           onClick={closeLevelModal}
@@ -1970,7 +1985,14 @@ const App: React.FC = () => {
         >
           <X className="w-5 h-5" />
         </button>
-        <div className="text-5xl leading-none" aria-hidden="true">{levelCelebrationEmoji(state.level)}</div>
+        <motion.div
+          className="mx-auto"
+          initial={{ scale: 0, rotate: -20 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.15 }}
+        >
+          <Emoji e={levelCelebrationEmoji(state.level)} size={84} />
+        </motion.div>
         <div>
           <p className="text-xs font-medium text-amber-400">
             {ui.levelLabel} {state.level} · {ui.levelCompleteSub}
@@ -1986,6 +2008,28 @@ const App: React.FC = () => {
         </div>
 
         {puzzle && (
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { e: "🧩", v: puzzle.words.length, l: ui.wordsCount },
+              { e: "⭐", v: activeFoundBonusWords.length, l: "Bonus" },
+              { e: "🏆", v: activeBoardScore, l: "Score" },
+            ].map((st, n) => (
+              <motion.div
+                key={st.l}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 + n * 0.08 }}
+                className="rounded-2xl bg-[#0E1117] border border-slate-800 py-3 flex flex-col items-center gap-0.5"
+              >
+                <Emoji e={st.e} size={26} />
+                <span className="text-xl font-extrabold text-white tabular-nums leading-tight">{st.v}</span>
+                <span className="text-[11px] font-semibold text-slate-400">{st.l}</span>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {puzzle && (
           <div className="bg-[#0E1117] border border-slate-800 rounded-xl p-3.5 text-left space-y-1.5 max-h-[220px] overflow-y-auto">
             {puzzle.words.map((pw) => (
               <button
@@ -1996,7 +2040,7 @@ const App: React.FC = () => {
               >
                 <span className="font-semibold text-amber-300 text-base inline-flex items-center gap-2">
                   <span className="w-7 text-xl text-center" aria-hidden="true">
-                    {getWordEmoji(state.language, pw.word, pw.meaningEn, pw.emoji) || "🔤"}
+                    <Emoji e={getWordEmoji(state.language, pw.word, pw.meaningEn, pw.emoji) || "🔤"} size="1.4em" />
                   </span>
                   {pw.word}
                 </span>
@@ -2050,7 +2094,7 @@ const App: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 
@@ -2117,7 +2161,7 @@ const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
+    <div className="ek-app-shell min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
       {state.showLevelModal && levelModal}
       {pinRequest && (
         <PinPrompt
@@ -2145,54 +2189,21 @@ const App: React.FC = () => {
       )}
       {state.gameWon && winModal}
 
-      {/* Top Bar: Clean 3-Zone Contract */}
-      <header className="w-full border-b border-slate-800/80 bg-[#0F1218] px-4 sm:px-6 py-3">
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Brand Title */}
+      {/* Top bar: glass header with brand, icon navigation and account */}
+      <header className="sticky top-0 z-40 w-full ek-glass border-b ek-tabbar-border px-4 sm:px-6 py-2.5">
+        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           <button
             type="button"
             onClick={() => setActiveView("play")}
-            className="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
+            className="flex items-center gap-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
           >
-            {ui.appName}
+            <span className="ek-brand-icon w-9 h-9 rounded-xl grid place-items-center shrink-0">
+              <Emoji e="🎡" size={24} />
+            </span>
+            <span className="truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{ui.appName}</span>
           </button>
 
-          {/* Zone 2: Clean Single-Line Navigation Links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
-          >
-            {(
-              [
-                ["play", "Play"],
-                ["dashboard", "Dashboard"],
-                ["kids", "Kids 🧒"],
-                ["review", "Review"],
-                ["courses", "Courses 🎓"],
-                ["languages", "Languages 🌍"],
-                ["dictionary", "Meanings"],
-                ["planner", "Planner"],
-                ["plans", "Plans"],
-              ] as const
-            ).map(([viewKey, label]) => (
-              <button
-                key={viewKey}
-                type="button"
-                onClick={() => {
-                  playSfx("click");
-                  if (viewKey === "plans") requireParent("Parents only", () => setActiveView(viewKey));
-                  else setActiveView(viewKey);
-                }}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  activeView === viewKey
-                    ? "text-white border-amber-400"
-                    : "text-slate-400 border-transparent hover:text-slate-200"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <DesktopNav activeView={activeView} onNavigate={navigateTo} />
 
           {/* Zone 3: Notifications + Primary Account Action */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -2240,42 +2251,7 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Mobile Nav Strip */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden border-b border-slate-800/80 bg-[#0F1218] px-3 py-2 flex items-center justify-between gap-1 overflow-x-auto"
-      >
-        {(
-          [
-            ["play", "Play"],
-            ["dashboard", "Dashboard"],
-            ["kids", "Kids 🧒"],
-                ["review", "Review"],
-                ["courses", "Courses 🎓"],
-                ["languages", "Languages 🌍"],
-                ["dictionary", "Meanings"],
-            ["planner", "Planner"],
-            ["plans", "Plans"],
-          ] as const
-        ).map(([viewKey, label]) => (
-          <button
-            key={viewKey}
-            type="button"
-            onClick={() =>
-              viewKey === "plans"
-                ? requireParent("Parents only", () => setActiveView(viewKey))
-                : setActiveView(viewKey)
-            }
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-              activeView === viewKey
-                ? "bg-amber-400 text-slate-950 font-semibold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <MobileTabBar activeView={activeView} onNavigate={navigateTo} />
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
@@ -2476,8 +2452,8 @@ const App: React.FC = () => {
         ) : (
           <>
             {/* Play Workspace Toolbar (Mode + Level + Language + Bilingual + Utility Controls) */}
-            <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                 <div
                   role="tablist"
                   aria-label="Game Mode"
@@ -2518,7 +2494,8 @@ const App: React.FC = () => {
                     }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
-                    <span>Daily Challenge</span>
+                    <span className="hidden sm:inline">Daily Challenge</span>
+                    <span className="sm:hidden">Daily</span>
                     {dailyProgress.completed && (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                     )}
@@ -2592,8 +2569,8 @@ const App: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="relative inline-flex items-center">
+              <div className="flex max-sm:w-full max-sm:flex-nowrap flex-wrap items-center gap-2">
+                <label className="relative inline-flex items-center max-sm:flex-1 max-sm:min-w-0">
                   <Globe className="w-3.5 h-3.5 text-amber-400 absolute left-2.5 pointer-events-none" />
                   <select
                     aria-label="Select Language"
@@ -2601,7 +2578,7 @@ const App: React.FC = () => {
                     onChange={(e) =>
                       handleLanguageChange(e.target.value as LanguageCode)
                     }
-                    className="appearance-none bg-[#12151C] hover:bg-[#191E28] border border-slate-700/80 text-white text-xs font-medium rounded-lg pl-8 pr-7 py-2 cursor-pointer focus:outline-none focus:border-amber-400 transition-colors"
+                    className="appearance-none w-full bg-[#12151C] hover:bg-[#191E28] border border-slate-700/80 text-white text-xs font-medium rounded-lg pl-8 pr-7 py-2 cursor-pointer focus:outline-none focus:border-amber-400 transition-colors"
                   >
                     {LANGUAGE_LIST.map((pack) => (
                       <option
@@ -2685,7 +2662,7 @@ const App: React.FC = () => {
             {/* Main Play Area */}
             <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row items-stretch gap-6">
               {/* Left Column: Crossword Grid + Word List */}
-              <section className="flex-1 flex flex-col gap-4 min-w-0">
+              <section className="flex-1 max-lg:contents flex flex-col gap-4 min-w-0">
                 {puzzle && (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
@@ -2731,7 +2708,7 @@ const App: React.FC = () => {
                           </button>
                         </div>
                       )}
-                    <div className="flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-4 sm:p-6 flex items-center justify-center min-h-[240px] sm:min-h-[300px]">
+                    <div className="max-lg:order-1 flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-3 sm:p-6 flex items-center justify-center min-h-[150px] sm:min-h-[300px]">
                       <CrosswordGrid
                         puzzle={puzzle}
                         language={state.language}
@@ -2741,7 +2718,7 @@ const App: React.FC = () => {
                       />
                     </div>
 
-                    <div className="bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
+                    <div className="max-lg:order-3 bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                         <h2 className="text-xs font-semibold text-slate-300">
                           {ui.wordsHeading}
@@ -2856,7 +2833,7 @@ const App: React.FC = () => {
               </section>
 
               {/* Right Column: Active Guess + Word Wheel OR Daily Challenge Complete Summary */}
-              <section className="lg:w-[420px] shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl p-5 sm:p-6 gap-5">
+              <section className="max-lg:order-2 lg:w-[420px] shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl p-4 sm:p-6 gap-4 sm:gap-5">
                 {isDailyMode && dailyProgress.completed ? (
                   <div className="w-full flex flex-col gap-4 text-center">
                     <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">

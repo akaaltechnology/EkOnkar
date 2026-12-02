@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef } from "react";
+import Emoji from "./Emoji";
 import { Lock, X } from "lucide-react";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
@@ -99,7 +100,7 @@ const LevelMap: React.FC<LevelMapProps> = ({
               >
                 <div className={`bg-gradient-to-r ${meta.color} px-4 py-2.5 flex items-center justify-between`}>
                   <span className="font-bold text-slate-950 flex items-center gap-2">
-                    <span className="text-xl">{meta.emoji}</span>
+                    <Emoji e={meta.emoji} size={26} />
                     Chapter {ch.idx + 1} · {meta.name}
                   </span>
                   <span className="text-xs font-semibold text-slate-950/80">

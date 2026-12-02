@@ -486,6 +486,17 @@ const HelpPanel: React.FC = () => (
         Phone: <span className="text-white font-semibold">+1 833 356 0911</span>
       </p>
     </Card>
+    <Card title="Open-source credits">
+      <p className="text-sm text-slate-300 mb-2">This app is built with free and open-source design tools. Thank you to their makers.</p>
+      <ul className="space-y-1.5 text-sm text-slate-300 list-disc ps-5">
+        <li><b className="text-white">Fluent Emoji</b> pictures by Microsoft (MIT licence)</li>
+        <li><b className="text-white">Baloo 2, Baloo Paaji 2, Baloo Bhai 2</b> fonts by Ek Type (SIL Open Font License)</li>
+        <li><b className="text-white">Noto Sans</b> CJK fonts by Google (SIL Open Font License)</li>
+        <li><b className="text-white">Lucide</b> icons (ISC licence)</li>
+        <li><b className="text-white">Motion</b> animations (MIT licence) and <b className="text-white">canvas-confetti</b> (ISC licence)</li>
+        <li><b className="text-white">React</b>, <b className="text-white">Vite</b> and <b className="text-white">Tailwind CSS</b> (MIT licence)</li>
+      </ul>
+    </Card>
   </div>
 );
 
