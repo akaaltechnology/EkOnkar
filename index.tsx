@@ -24,6 +24,9 @@ import '@fontsource/baloo-bhai-2/400.css';
 import '@fontsource/baloo-bhai-2/600.css';
 import '@fontsource/baloo-bhai-2/700.css';
 import './index.css';
+import { preloadVoiceClips } from "./utils/voiceClips";
+
+preloadVoiceClips();
 
 applyDisplaySettings();
 watchSystemTheme();
