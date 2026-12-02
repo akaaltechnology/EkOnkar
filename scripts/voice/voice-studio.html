@@ -9,6 +9,7 @@
 <style>
   :root{--bg:#1b1640;--card:#26205a;--ink:#fff;--quiet:#c9c3f2;--accent:#ff7a2f;--good:#22c55e;--rec:#ef4444}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
   header{padding:14px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   header h1{font-size:20px;margin:0;flex:1}
@@ -75,7 +76,7 @@
   </div>
 </main>
 
-<footer>
+<footer id="foot" hidden>
   <button class="btn" id="prev">‹ Back</button>
   <button class="btn" id="skip">Skip ›</button>
   <button class="btn" id="nextTodo">Next not recorded »</button>
@@ -130,29 +131,37 @@ function pickType(){
   for (var k=0;k<types.length;k++){ if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[k])) return types[k]; }
   return "";
 }
+var isRec = false;
 function startRec(){
+  if (isRec) return;
   if (!window.MediaRecorder){ toast("This browser can't record. Try Chrome or Safari."); return; }
+  isRec = true;
+  $("rec").classList.add("on"); $("rec").textContent = "■"; $("hint").textContent = "Recording… say the word";
+  var wordIndex = i;
   var getMic = stream ? Promise.resolve(stream) : navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   getMic.then(function(s){
-    stream = s; chunks = [];
-    var type = pickType();
-    rec = new MediaRecorder(s, type ? {mimeType:type} : undefined);
-    rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = function(){
-      if (rec && rec._discard) { rec = null; return; }
-      var blob = new Blob(chunks, {type: rec.mimeType || type || "audio/webm"});
-      var w = WORDS[i]; clips[w.text] = blob; dbPut(w.text, blob); rec = null;
-      render(); playCurrent();
+    stream = s;
+    if (!isRec) return; // stopped before the microphone was ready
+    var type = pickType(), parts = [];
+    var r = new MediaRecorder(s, type ? {mimeType:type} : undefined);
+    r.ondataavailable = function(e){ if(e.data && e.data.size) parts.push(e.data); };
+    r.onstop = function(){
+      if (r._discard || !parts.length) return;
+      var blob = new Blob(parts, {type: r.mimeType || type || "audio/webm"});
+      var w = WORDS[wordIndex]; clips[w.text] = blob; dbPut(w.text, blob);
+      if (i === wordIndex) { render(); playCurrent(); }
     };
-    rec.start();
-    $("rec").classList.add("on"); $("rec").textContent = "■"; $("hint").textContent = "Recording… say the word";
+    rec = r; r.start();
     timer = setTimeout(function(){ stopRec(); }, MAX_MS);
-  }).catch(function(){ toast("Please allow the microphone, then try again."); });
+  }).catch(function(){ isRec = false; resetButton(); toast("Please allow the microphone, then try again."); });
 }
+function resetButton(){ $("rec").classList.remove("on"); $("rec").textContent = "🎙️"; }
 function stopRec(discard){
-  clearTimeout(timer);
+  if (!isRec) return;
+  isRec = false; clearTimeout(timer); resetButton();
   if (rec && rec.state === "recording"){ rec._discard = !!discard; rec.stop(); }
-  $("rec").classList.remove("on"); $("rec").textContent = "🎙️";
+  rec = null;
+  if (!discard) $("hint").textContent = "Saving…";
 }
 function playCurrent(){
   var b = clips[WORDS[i].text]; if (!b) return;
@@ -160,7 +169,7 @@ function playCurrent(){
   audio = new Audio(URL.createObjectURL(b)); audio.play().catch(function(){});
 }
 
-$("rec").onclick = function(){ if (rec && rec.state==="recording") stopRec(); else startRec(); };
+$("rec").onclick = function(){ if (isRec) stopRec(); else startRec(); };
 $("play").onclick = playCurrent;
 $("redo").onclick = startRec;
 $("next").onclick = function(){ if (!clips[WORDS[i].text]) { toast("Record this one first, or tap Skip"); return; } go(i+1); };
@@ -225,7 +234,7 @@ $("dl").onclick = function(){
 $("ok").onchange = function(){ $("begin").disabled = !$("ok").checked; };
 $("begin").onclick = function(){
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){ stream = s; }).catch(function(){});
-  $("start").hidden = true; $("studio").hidden = false;
+  $("start").hidden = true; $("studio").hidden = false; $("foot").hidden = false;
   for (var k=0;k<WORDS.length;k++){ if(!clips[WORDS[k].text]){ i=k; break; } }
   render();
 };
