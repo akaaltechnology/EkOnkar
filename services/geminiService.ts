@@ -4,24 +4,19 @@
  */
 
 import { LanguageCode, Puzzle } from "../types";
-import { LANGUAGE_PACKS } from "../puzzles";
+import { getAlternativePuzzle, getLevelPuzzle } from "../utils/levels";
 
 /**
- * Picks a curated puzzle matching the active language and level,
- * avoiding recently played puzzle IDs whenever alternatives exist.
+ * Returns the puzzle for a level. Each level number is a fixed puzzle (so
+ * friends can compare "Level 37"); when the current puzzle is excluded
+ * ("Another puzzle"), a different puzzle of the same difficulty is chosen.
  */
 export async function generatePuzzle(
   language: LanguageCode,
   level: number,
   excludePuzzleIds: string[] = []
 ): Promise<Puzzle> {
-  const pack = LANGUAGE_PACKS[language] || LANGUAGE_PACKS.pa;
-  const levelPool = pack.puzzles.filter((p) => p.difficulty === level);
-  const pool = levelPool.length > 0 ? levelPool : pack.puzzles;
-
-  const freshPool = pool.filter((p) => !excludePuzzleIds.includes(p.id));
-  const candidates = freshPool.length > 0 ? freshPool : pool;
-
-  const randomIndex = Math.floor(Math.random() * candidates.length);
-  return candidates[randomIndex];
+  const fixed = getLevelPuzzle(language, level);
+  if (!excludePuzzleIds.includes(fixed.id)) return fixed;
+  return getAlternativePuzzle(language, level, excludePuzzleIds);
 }

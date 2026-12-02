@@ -26,7 +26,16 @@ import {
   Calendar,
   Clock,
   Trophy,
+  X,
 } from "lucide-react";
+import Confetti, { levelCelebrationEmoji } from "./components/Confetti";
+import LevelMap from "./components/LevelMap";
+import { getLevelPuzzle, getTotalLevels } from "./utils/levels";
+import { getWordEmoji } from "./utils/wordPictures";
+import { addHistory, HistoryEntry, loadHistory } from "./utils/history";
+import KidsView from "./components/KidsView";
+import ProfileView from "./components/ProfileView";
+import { getLevelProgress, saveCurrentLevel, unlockLevel } from "./utils/progress";
 import { generatePuzzle } from "./services/geminiService";
 import {
   auth,
@@ -112,7 +121,6 @@ import { addReviewItem, loadReviewDeck, saveReviewDeck, ReviewItem } from "./uti
 import ReviewView from "./components/ReviewView";
 import StreakBadge from "./components/StreakBadge";
 
-const TOTAL_LEVELS = 6;
 
 function safeReadJson<T>(key: string, fallback: T): T {
   try {
@@ -158,15 +166,19 @@ function getSavedScore(lang: LanguageCode): number {
 const App: React.FC = () => {
   const initialLang = getSavedLanguage();
   const initialPack = LANGUAGE_PACKS[initialLang];
-  const initialPuzzle = initialPack.puzzles[0];
+  const initialLevel = Math.min(getLevelProgress(initialLang).current, getTotalLevels(initialLang));
+  const initialPuzzle = getLevelPuzzle(initialLang, initialLevel);
 
   const [activeView, setActiveView] = useState<AppView>("play");
+  const [showLevelMap, setShowLevelMap] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [unlockedLevel, setUnlockedLevel] = useState(() => getLevelProgress(initialLang).unlocked);
   const [streak, setStreak] = useState<StreakState>(() => loadStreak());
   const streakRef = useRef<StreakState>(streak);
   const [reviewDeck, setReviewDeck] = useState<ReviewItem[]>(() => loadReviewDeck());
   const [state, setState] = useState<GameState>(() => ({
     language: initialLang,
-    level: 1,
+    level: initialLevel,
     score: getSavedScore(initialLang),
     foundWords: [],
     foundBonusWords: [],
@@ -620,6 +632,24 @@ const App: React.FC = () => {
         savedVocabCountOverride,
       } = params;
 
+      if (levelClearedNow) {
+        const puzzleNow =
+          playMode === "daily"
+            ? getDailyChallengePuzzle(state.language, dailyDateKey)
+            : state.currentPuzzle;
+        setHistory(
+          addHistory({
+            at: Date.now(),
+            mode: playMode === "daily" ? "daily" : "levels",
+            language: state.language,
+            level: playMode === "daily" ? undefined : state.level,
+            theme: puzzleNow?.themeEn || "",
+            words: puzzleNow?.words.length || 0,
+            hintsUsed: Boolean(usedHintNow),
+          })
+        );
+      }
+
       if (
         eventType === "word_solved" ||
         eventType === "level_complete" ||
@@ -820,13 +850,16 @@ const App: React.FC = () => {
       state.level,
       addNotification,
       showTemporaryMessage,
+      playMode,
+      dailyDateKey,
+      state.currentPuzzle,
     ]
   );
 
   const prefetchNextLevel = useCallback(
     async (lang: LanguageCode, currentLevel: number) => {
       const targetLevel = currentLevel + 1;
-      if (targetLevel > TOTAL_LEVELS) return;
+      if (targetLevel > getTotalLevels(lang)) return;
       if (
         activeFetch.current?.language === lang &&
         activeFetch.current?.level === targetLevel
@@ -879,8 +912,9 @@ const App: React.FC = () => {
         !forceFresh &&
         targetLang === state.language &&
         state.nextPuzzle &&
-        state.nextPuzzle.difficulty === level
+        state.nextPuzzle.id === getLevelPuzzle(targetLang, level).id
       ) {
+        saveCurrentLevel(targetLang, level);
         const nextP = state.nextPuzzle;
         usedPuzzleIds.current.push(nextP.id);
         setState((prev) => ({
@@ -908,11 +942,15 @@ const App: React.FC = () => {
       }));
 
       try {
+        // Only "play again / another puzzle" on the same level asks for a
+        // different puzzle; every other level number is a fixed puzzle.
         const exclude =
-          targetLang === state.language && state.currentPuzzle
+          targetLang === state.language && state.currentPuzzle && level === state.level && forceFresh
             ? [state.currentPuzzle.id, ...usedPuzzleIds.current.slice(-6)]
-            : usedPuzzleIds.current.slice(-6);
+            : [];
         const puzzle = await generatePuzzle(targetLang, level, exclude);
+        const prog = saveCurrentLevel(targetLang, level);
+        setUnlockedLevel(prog.unlocked);
         usedPuzzleIds.current.push(puzzle.id);
 
         setState((prev) => ({
@@ -975,7 +1013,7 @@ const App: React.FC = () => {
     activeFetch.current = null;
     setUiMessage({ text: "", type: "info" });
     setCurrentGuess("");
-    loadLevel(1, true, newLang);
+    loadLevel(Math.min(getLevelProgress(newLang).current, getTotalLevels(newLang)), true, newLang);
   };
 
   const handleOpenDailyForLanguage = (lang: LanguageCode) => {
@@ -985,7 +1023,7 @@ const App: React.FC = () => {
     setPlayMode("daily");
     setActiveView("play");
     if (lang !== state.language) {
-      loadLevel(1, true, lang);
+      loadLevel(Math.min(getLevelProgress(lang).current, getTotalLevels(lang)), true, lang);
     }
   };
 
@@ -1149,7 +1187,8 @@ const App: React.FC = () => {
               );
               window.setTimeout(() => {
                 playSfx("win");
-                if (state.level >= TOTAL_LEVELS) {
+                setUnlockedLevel(unlockLevel(state.language, state.level + 1).unlocked);
+                if (state.level >= getTotalLevels(state.language)) {
                   setState((prev) => ({ ...prev, gameWon: true }));
                 } else {
                   setState((prev) => ({ ...prev, showLevelModal: true }));
@@ -1246,7 +1285,8 @@ const App: React.FC = () => {
 
   const resetGame = () => {
     playSfx("click");
-    const firstPuzzle = activePack.puzzles[0];
+    const firstPuzzle = getLevelPuzzle(state.language, 1);
+    saveCurrentLevel(state.language, 1);
     usedPuzzleIds.current = [firstPuzzle.id];
     activeFetch.current = null;
     setState((prev) => ({
@@ -1466,7 +1506,8 @@ const App: React.FC = () => {
       if (isPuzzleDone && playMode !== "daily") {
         window.setTimeout(() => {
           playSfx("win");
-          if (state.level >= TOTAL_LEVELS) {
+          setUnlockedLevel(unlockLevel(state.language, state.level + 1).unlocked);
+          if (state.level >= getTotalLevels(state.language)) {
             setState((prev) => ({ ...prev, gameWon: true }));
           } else {
             setState((prev) => ({ ...prev, showLevelModal: true }));
@@ -1841,9 +1882,37 @@ const App: React.FC = () => {
       ) || null
     : null;
 
+  const closeLevelModal = () => {
+    playSfx("click");
+    setState((prev) => ({ ...prev, showLevelModal: false }));
+  };
+
   const levelModal = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="bg-[#14171F] border border-slate-700/80 rounded-2xl p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeLevelModal();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") closeLevelModal();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ui.levelComplete}
+    >
+      <Confetti />
+      <div className="relative bg-[#14171F] border border-slate-700/80 rounded-2xl p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center animate-[pop_0.35s_ease-out]">
+        <button
+          type="button"
+          onClick={closeLevelModal}
+          aria-label="Close"
+          title="Close"
+          autoFocus
+          className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#1E222D] hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <div className="text-5xl leading-none" aria-hidden="true">{levelCelebrationEmoji(state.level)}</div>
         <div>
           <p className="text-xs font-medium text-amber-400">
             {ui.levelLabel} {state.level} · {ui.levelCompleteSub}
@@ -1867,7 +1936,10 @@ const App: React.FC = () => {
                 onClick={() => openMeaningForWord(pw.word)}
                 className="w-full flex items-center justify-between gap-3 text-sm py-1.5 px-2 rounded-lg hover:bg-[#171B24] border-b border-slate-800/70 last:border-b-0 transition-colors text-left"
               >
-                <span className="font-semibold text-amber-300 text-base">
+                <span className="font-semibold text-amber-300 text-base inline-flex items-center gap-2">
+                  <span className="w-7 text-xl text-center" aria-hidden="true">
+                    {getWordEmoji(state.language, pw.word, pw.meaningEn, pw.emoji) || "🔤"}
+                  </span>
                   {pw.word}
                 </span>
                 <span className="text-slate-300 text-xs sm:text-sm text-right">
@@ -1989,6 +2061,19 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
       {state.showLevelModal && levelModal}
+      {showLevelMap && (
+        <LevelMap
+          language={state.language}
+          currentLevel={state.level}
+          unlockedLevel={unlockedLevel}
+          onClose={() => setShowLevelMap(false)}
+          onPick={(lvl) => {
+            setShowLevelMap(false);
+            playSfx("click");
+            loadLevel(lvl, lvl === state.level);
+          }}
+        />
+      )}
       {state.gameWon && winModal}
 
       {/* Top Bar: Clean 3-Zone Contract */}
@@ -2012,7 +2097,9 @@ const App: React.FC = () => {
               [
                 ["play", "Play"],
                 ["dashboard", "Dashboard"],
+                ["kids", "Kids 🧒"],
                 ["review", "Review"],
+                ["profile", "Profile"],
                 ["dictionary", "Meanings"],
                 ["planner", "Planner"],
                 ["plans", "Plans"],
@@ -2092,7 +2179,9 @@ const App: React.FC = () => {
           [
             ["play", "Play"],
             ["dashboard", "Dashboard"],
-            ["review", "Review"],
+            ["kids", "Kids 🧒"],
+                ["review", "Review"],
+                ["profile", "Profile"],
                 ["dictionary", "Meanings"],
             ["planner", "Planner"],
             ["plans", "Plans"],
@@ -2115,7 +2204,19 @@ const App: React.FC = () => {
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
-        {activeView === "review" ? (
+        {activeView === "kids" ? (
+          <KidsView language={state.language} playSfx={playSfx} />
+        ) : activeView === "profile" ? (
+          <ProfileView
+            language={state.language}
+            history={history}
+            streak={streak}
+            reviewDeck={reviewDeck}
+            signedInName={authUser?.displayName || null}
+            onOpenAccount={() => setActiveView("account")}
+            onPlay={() => setActiveView("play")}
+          />
+        ) : activeView === "review" ? (
           <ReviewView
             language={state.language}
             deck={reviewDeck}
@@ -2289,26 +2390,42 @@ const App: React.FC = () => {
                     aria-label="Level selection"
                     className="flex items-center gap-1 bg-[#12151C] p-1 rounded-lg border border-slate-800"
                   >
-                    {Array.from({ length: TOTAL_LEVELS }, (_, idx) => idx + 1).map(
-                      (lvl) => (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() => {
-                            playSfx("click");
-                            loadLevel(lvl, true);
-                          }}
-                          className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
-                            state.level === lvl
-                              ? "bg-amber-400 text-slate-950 font-semibold"
-                              : "text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          <span className="hidden sm:inline">{ui.levelLabel} </span>
-                          {lvl}
-                        </button>
-                      )
-                    )}
+                    <button
+                      type="button"
+                      aria-label="Previous level"
+                      disabled={state.level <= 1}
+                      onClick={() => {
+                        playSfx("click");
+                        loadLevel(state.level - 1);
+                      }}
+                      className="w-8 h-7 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx("click");
+                        setShowLevelMap(true);
+                      }}
+                      className="px-3 py-1 text-xs font-semibold rounded-md bg-amber-400 text-slate-950 tabular-nums whitespace-nowrap"
+                      title="Open the level map"
+                    >
+                      🗺️ {ui.levelLabel} {state.level}
+                      <span className="font-normal opacity-70"> / {getTotalLevels(state.language)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next level"
+                      disabled={state.level >= Math.min(unlockedLevel, getTotalLevels(state.language))}
+                      onClick={() => {
+                        playSfx("click");
+                        loadLevel(state.level + 1);
+                      }}
+                      className="w-8 h-7 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      ›
+                    </button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-3 bg-[#12151C] px-3 py-1.5 rounded-lg border border-slate-800 text-xs tabular-nums">
@@ -2454,6 +2571,26 @@ const App: React.FC = () => {
                       </span>
                     </div>
 
+                    {!isDailyMode &&
+                      !state.showLevelModal &&
+                      puzzle.words.length > 0 &&
+                      puzzle.words.every((w) => activeFoundWords.includes(w.word)) && (
+                        <div className="ek-bounce-in flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3">
+                          <span className="text-sm font-semibold text-emerald-200">
+                            🎉 {ui.levelComplete}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playSfx("click");
+                              loadLevel(state.level + 1);
+                            }}
+                            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold inline-flex items-center gap-1.5"
+                          >
+                            {ui.nextLevel} <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     <div className="flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-4 sm:p-6 flex items-center justify-center min-h-[240px] sm:min-h-[300px]">
                       <CrosswordGrid
                         puzzle={puzzle}
@@ -2823,7 +2960,7 @@ const App: React.FC = () => {
 
             <FooterLeftContent
               levelId={state.level}
-              totalLevels={TOTAL_LEVELS}
+              totalLevels={getTotalLevels(state.language)}
               score={activeBoardScore}
               language={state.language}
               ui={ui}

@@ -58,3 +58,41 @@ body {
     animation: none;
   }
 }
+/* ---------- Playful motion (disabled for reduced-motion users) ---------- */
+@keyframes pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
+}
+@keyframes bounce-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.ek-confetti > span {
+  position: absolute;
+  top: -20px;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+.ek-bounce-in { animation: bounce-in 0.45s ease-out both; }
+.ek-wiggle:hover { animation: wiggle 0.4s ease-in-out; }
+.ek-float { animation: float-y 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ek-confetti { display: none; }
+  .ek-bounce-in, .ek-wiggle:hover, .ek-float, [class*="animate-["] { animation: none !important; }
+}
