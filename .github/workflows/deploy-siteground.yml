@@ -1,0 +1,54 @@
+# Builds the app and uploads dist/ to SiteGround over SSH (port 18765).
+# Setup (once): see "Hosting on SiteGround" in README.md, then add these
+# repository secrets in GitHub > Settings > Secrets and variables > Actions:
+#   SG_HOST      e.g. ssh.yourdomain.com  (Site Tools > Devs > SSH Keys Manager > SSH Credentials)
+#   SG_USER      SSH username from the same screen
+#   SG_SSH_KEY   private key WITHOUT a passphrase (generate locally, import the public key in Site Tools)
+#   SG_PATH      e.g. www/yourdomain.com/public_html
+#   VITE_CHECKOUT_PREMIUM_MONTHLY / _YEARLY, VITE_CHECKOUT_FAMILY_MONTHLY / _YEARLY  (optional)
+name: Deploy to SiteGround
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile || bun install
+      - run: bun run test
+      - name: Build
+        run: bun run build
+        env:
+          VITE_CHECKOUT_PREMIUM_MONTHLY: ${{ secrets.VITE_CHECKOUT_PREMIUM_MONTHLY }}
+          VITE_CHECKOUT_PREMIUM_YEARLY: ${{ secrets.VITE_CHECKOUT_PREMIUM_YEARLY }}
+          VITE_CHECKOUT_FAMILY_MONTHLY: ${{ secrets.VITE_CHECKOUT_FAMILY_MONTHLY }}
+          VITE_CHECKOUT_FAMILY_YEARLY: ${{ secrets.VITE_CHECKOUT_FAMILY_YEARLY }}
+      - name: Check deploy secrets
+        id: check
+        env:
+          SG_HOST: ${{ secrets.SG_HOST }}
+        run: |
+          if [ -z "$SG_HOST" ]; then
+            echo "SiteGround secrets not set yet - build checked, skipping upload."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload to SiteGround
+        if: steps.check.outputs.skip != 'true'
+        env:
+          SG_HOST: ${{ secrets.SG_HOST }}
+          SG_USER: ${{ secrets.SG_USER }}
+          SG_PATH: ${{ secrets.SG_PATH }}
+          SG_SSH_KEY: ${{ secrets.SG_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SG_SSH_KEY" > ~/.ssh/sg_key
+          chmod 600 ~/.ssh/sg_key
+          ssh-keyscan -p 18765 "$SG_HOST" >> ~/.ssh/known_hosts
+          rsync -avz --delete --exclude='.well-known' \
+            -e "ssh -p 18765 -i ~/.ssh/sg_key" \
+            dist/ "$SG_USER@$SG_HOST:$SG_PATH/"

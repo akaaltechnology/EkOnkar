@@ -20,6 +20,7 @@ export type LanguageCode =
 
 export type AppView =
   | "play"
+  | "review"
   | "dashboard"
   | "dictionary"
   | "planner"
@@ -297,8 +298,13 @@ export interface SubscriptionPlanDef {
   id: SubscriptionTier;
   name: string;
   audience: string;
-  pricePerDayUsd: number;
+  /** Monthly price in USD (0 for free). */
+  monthlyUsd: number;
+  /** Yearly price in USD (0 for free). */
+  yearlyUsd: number;
   priceLabel: string;
+  /** Profiles included (family plan > 1). */
+  profiles: number;
   tagline: string;
   highlights: string[];
   limits: {

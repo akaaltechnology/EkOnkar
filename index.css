@@ -1,6 +1,11 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@source "./";
+@source "./components";
+
+/* Tailwind v3 defaults the CDN build relied on */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-gray-200, currentColor); }
+}
 
 :root {
   --bg-canvas: #0b0d11;
