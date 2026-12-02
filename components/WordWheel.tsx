@@ -308,7 +308,7 @@ const WordWheel: React.FC<WordWheelProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <div className="relative w-full max-w-[230px] sm:max-w-[270px] lg:max-w-[330px] mx-auto select-none touch-none">
+      <div className="ek-wheel relative mx-auto select-none touch-none">
         <div
           ref={containerRef}
           onMouseDown={handleStart}
@@ -392,12 +392,7 @@ const WordWheel: React.FC<WordWheelProps> = ({
             return (
               <div
                 key={`${letterIdx}-${letters[letterIdx]}`}
-                className={`absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer font-bold leading-none text-white
-                  ${
-                    many
-                      ? "w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 text-[18px] sm:text-[21px] lg:text-[24px]"
-                      : "w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 text-[20px] sm:text-[24px] lg:text-[28px]"
-                  }
+                className={`ek-wheel-tile ${many ? "ek-many" : ""} absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer font-bold leading-none text-white
                   ${
                     isSelected
                       ? "bg-white !text-slate-950 ring-4 ring-amber-300 shadow-[0_0_22px_rgba(245,158,11,0.6)] scale-110"

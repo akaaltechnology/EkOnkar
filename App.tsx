@@ -2190,8 +2190,8 @@ const App: React.FC = () => {
       {state.gameWon && winModal}
 
       {/* Top bar: glass header with brand, icon navigation and account */}
-      <header className="sticky top-0 z-40 w-full ek-glass border-b ek-tabbar-border px-4 sm:px-6 py-2.5">
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+      <header className="ek-header sticky top-0 z-40 w-full ek-glass border-b ek-tabbar-border px-4 sm:px-6 py-2.5">
+        <div className="ek-wide max-w-[1200px] mx-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           <button
             type="button"
             onClick={() => setActiveView("play")}
@@ -2200,7 +2200,7 @@ const App: React.FC = () => {
             <span className="ek-brand-icon w-9 h-9 rounded-xl grid place-items-center shrink-0">
               <Emoji e="🎡" size={24} />
             </span>
-            <span className="truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{ui.appName}</span>
+            <span className="ek-brand-name truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{ui.appName}</span>
           </button>
 
           <DesktopNav activeView={activeView} onNavigate={navigateTo} />
@@ -2221,7 +2221,7 @@ const App: React.FC = () => {
                 setShowNotifications(true);
               }}
               aria-label={`Notifications (${unreadNotifCount} unread)`}
-              className="relative w-9 h-9 rounded-lg bg-[#171A21] hover:bg-[#1E232F] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+              className="ek-tap relative w-9 h-9 rounded-lg bg-[#171A21] hover:bg-[#1E232F] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
             >
               <Bell className="w-4 h-4" />
               {unreadNotifCount > 0 && (
@@ -2251,7 +2251,7 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      <MobileTabBar activeView={activeView} onNavigate={navigateTo} />
+      <MobileTabBar activeView={activeView} onNavigate={navigateTo} onOpenDisplay={() => openAccountTab("settings")} />
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
@@ -2452,7 +2452,7 @@ const App: React.FC = () => {
         ) : (
           <>
             {/* Play Workspace Toolbar (Mode + Level + Language + Bilingual + Utility Controls) */}
-            <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="ek-toolbar ek-wide w-full max-w-[1200px] mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                 <div
                   role="tablist"
@@ -2469,7 +2469,7 @@ const App: React.FC = () => {
                       setCurrentGuess("");
                       setUiMessage({ text: "", type: "info" });
                     }}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`ek-tap px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       !isDailyMode
                         ? "bg-amber-400 text-slate-950 font-semibold"
                         : "text-slate-400 hover:text-white"
@@ -2487,15 +2487,15 @@ const App: React.FC = () => {
                       setCurrentGuess("");
                       setUiMessage({ text: "", type: "info" });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`ek-tap inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       isDailyMode
                         ? "bg-amber-400 text-slate-950 font-semibold"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Daily Challenge</span>
-                    <span className="sm:hidden">Daily</span>
+                    <span className="hidden sm:inline ek-label-short">Daily Challenge</span>
+                    <span className="sm:hidden max-[399px]:sr-only">Daily</span>
                     {dailyProgress.completed && (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                     )}
@@ -2515,7 +2515,7 @@ const App: React.FC = () => {
                         playSfx("click");
                         loadLevel(state.level - 1);
                       }}
-                      className="w-8 h-7 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                      className="ek-tap w-9 h-8 rounded-md text-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
                     >
                       ‹
                     </button>
@@ -2525,7 +2525,7 @@ const App: React.FC = () => {
                         playSfx("click");
                         setShowLevelMap(true);
                       }}
-                      className="px-3 py-1 text-xs font-semibold rounded-md bg-amber-400 text-slate-950 tabular-nums whitespace-nowrap"
+                      className="ek-tap px-3 py-1 text-xs font-semibold rounded-md bg-amber-400 text-slate-950 tabular-nums whitespace-nowrap"
                       title="Open the level map"
                     >
                       🗺️ {ui.levelLabel} {state.level}
@@ -2539,7 +2539,7 @@ const App: React.FC = () => {
                         playSfx("click");
                         loadLevel(state.level + 1);
                       }}
-                      className="w-8 h-7 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                      className="ek-tap w-9 h-8 rounded-md text-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
                     >
                       ›
                     </button>
@@ -2622,7 +2622,7 @@ const App: React.FC = () => {
                   type="button"
                   onClick={toggleSound}
                   aria-label={soundEnabled ? "Mute sound" : "Enable sound"}
-                  className="w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                  className="ek-tap w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
                 >
                   {soundEnabled ? (
                     <Volume2 className="w-4 h-4" />
@@ -2638,7 +2638,7 @@ const App: React.FC = () => {
                     setShowHowToPlay(true);
                   }}
                   aria-label={ui.howToPlay}
-                  className="w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                  className="ek-tap w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
@@ -2650,22 +2650,24 @@ const App: React.FC = () => {
                       playSfx("click");
                       loadLevel(state.level, true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#181C26] hover:bg-slate-700 text-white border border-slate-700/80 transition-colors whitespace-nowrap shrink-0"
+                    aria-label={ui.newPuzzle}
+                    title={ui.newPuzzle}
+                    className="ek-tap inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#181C26] hover:bg-slate-700 text-white border border-slate-700/80 transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{ui.newPuzzle}</span>
+                    <span className="hidden sm:inline ek-label-short">{ui.newPuzzle}</span>
                   </button>
                 )}
               </div>
             </div>
 
             {/* Main Play Area */}
-            <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row items-stretch gap-6">
+            <main className="ek-play ek-wide flex-1 w-full max-w-[1200px] mx-auto px-3 sm:px-6 py-3 sm:py-5">
               {/* Left Column: Crossword Grid + Word List */}
-              <section className="flex-1 max-lg:contents flex flex-col gap-4 min-w-0">
+              <section className="ek-play-left">
                 {puzzle && (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
+                    <div className="ek-hide-short max-sm:hidden flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
                       <div className="flex items-center gap-2">
                         {isDailyMode && (
                           <span className="text-amber-400 font-semibold">
@@ -2708,7 +2710,7 @@ const App: React.FC = () => {
                           </button>
                         </div>
                       )}
-                    <div className="max-lg:order-1 flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-3 sm:p-6 flex items-center justify-center min-h-[150px] sm:min-h-[300px]">
+                    <div className="ek-play-grid flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-3 sm:p-6 flex items-center justify-center min-h-[150px] sm:min-h-[300px]">
                       <CrosswordGrid
                         puzzle={puzzle}
                         language={state.language}
@@ -2718,7 +2720,7 @@ const App: React.FC = () => {
                       />
                     </div>
 
-                    <div className="max-lg:order-3 bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
+                    <div className="ek-play-words bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                         <h2 className="text-xs font-semibold text-slate-300">
                           {ui.wordsHeading}
@@ -2733,7 +2735,7 @@ const App: React.FC = () => {
                               activeBoardScore < 10 ||
                               (isDailyMode && dailyProgress.completed)
                             }
-                            className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 transition-colors whitespace-nowrap"
+                            className="ek-tap inline-flex items-center gap-1.5 px-1 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 transition-colors whitespace-nowrap"
                           >
                             <Lightbulb className="w-3.5 h-3.5" />
                             <span>Hints</span>
@@ -2743,7 +2745,7 @@ const App: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setShowMeaningClues((v) => !v)}
-                              className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
+                              className="ek-tap inline-flex items-center gap-1.5 px-1 text-xs text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
                             >
                               {showMeaningClues ? (
                                 <EyeOff className="w-3.5 h-3.5" />
@@ -2833,7 +2835,7 @@ const App: React.FC = () => {
               </section>
 
               {/* Right Column: Active Guess + Word Wheel OR Daily Challenge Complete Summary */}
-              <section className="max-lg:order-2 lg:w-[420px] shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl p-4 sm:p-6 gap-4 sm:gap-5">
+              <section className="ek-play-wheel shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl">
                 {isDailyMode && dailyProgress.completed ? (
                   <div className="w-full flex flex-col gap-4 text-center">
                     <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -2976,7 +2978,7 @@ const App: React.FC = () => {
                 ) : (
                   <>
                     <div
-                      className={`w-full min-h-[60px] flex flex-col items-center justify-center rounded-xl px-4 py-2 border transition-colors ${
+                      className={`ek-wordbox w-full min-h-[44px] sm:min-h-[60px] flex flex-col items-center justify-center rounded-xl px-4 py-1.5 sm:py-2 border transition-colors ${
                         shakeGuess ? "animate-shake" : ""
                       } ${
                         currentGuess

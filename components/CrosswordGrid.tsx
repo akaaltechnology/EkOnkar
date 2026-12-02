@@ -99,25 +99,28 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   };
 
   const maxDim = Math.max(width, height);
-  const cellClass =
-    maxDim >= 8
-      ? "w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 text-[16px] sm:text-[20px] lg:text-[22px]"
-      : maxDim >= 6
-      ? "w-10 h-10 sm:w-11 sm:h-11 lg:w-12 lg:h-12 text-[19px] sm:text-[22px] lg:text-[24px]"
-      : "w-11 h-11 sm:w-13 sm:h-13 lg:w-14 lg:h-14 text-[22px] sm:text-[26px] lg:text-[30px]";
+  // Cells size themselves to the space available (see .ek-grid in index.css): never wider
+  // than the card on small phones, never bigger than a comfortable maximum on desktops.
+  const maxCell = maxDim >= 8 ? 46 : maxDim >= 6 ? 52 : 60;
+  const gapPx = maxDim >= 8 ? 4 : 6;
+  const cellSize = `min(calc(${maxCell}px * var(--ek-game-scale, 1)), calc((100cqw - ${(width - 1) * gapPx + 8}px) / ${width}))`;
+  const cellClass = "";
 
   return (
     <div
       key={puzzle.id}
-      className="flex justify-center items-center max-w-full max-h-full min-w-0 min-h-0"
+      className="ek-grid-wrap flex justify-center items-center max-w-full max-h-full min-w-0 min-h-0"
     >
       <div
-        className="grid gap-1.5 sm:gap-2 p-2 justify-center items-center"
+        className="ek-grid p-1 justify-center items-center"
         style={{
           gridTemplateColumns: `repeat(${width}, auto)`,
           gridTemplateRows: `repeat(${height}, auto)`,
           width: "fit-content",
-        }}
+          ["--ek-cell" as string]: cellSize,
+          ["--ek-cell-gap" as string]: `${gapPx}px`,
+          ["--ek-rows" as string]: String(height),
+        } as React.CSSProperties}
       >
         {grid.map((row, y) =>
           row.map((char, x) => {
@@ -139,7 +142,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                 onClick={() => {
                   if (solvedWord && onWordClick) onWordClick(solvedWord);
                 }}
-                className={`${cellClass} rounded-lg flex items-center justify-center transition-all duration-200
+                className={`${cellClass} rounded-[22%] flex items-center justify-center transition-all duration-200
                   ${
                     !isMasked
                       ? "invisible pointer-events-none"

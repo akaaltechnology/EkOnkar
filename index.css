@@ -196,7 +196,9 @@ html.light [class~="hover:text-amber-300"]:not(.ek-keep *):hover { color: #92400
 html.light ::selection { background: #FFD9BF; }
 
 /* Larger text option */
+html.ek-small-text { font-size: 93.75%; }
 html.ek-large-text { font-size: 112.5%; }
+html.ek-xlarge-text { font-size: 125%; }
 
 /* Print only the certificate */
 @media print { body * { visibility: hidden !important; } .ek-certificate, .ek-certificate * { visibility: visible !important; } .ek-certificate { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none !important; } }
@@ -311,3 +313,127 @@ html:not(.light) .ek-tile { background: rgba(255, 255, 255, 0.06); color: #E6E1F
 @media (prefers-reduced-motion: reduce) { .ek-cell-pop { animation: none; } }
 /* Empty crossword cells: white tiles in light mode */
 html.light .ek-gridcell-empty { background: #fff; }
+
+
+/* =====================================================================
+   Responsive play layout + user layout settings
+   Stacked (phones) puts grid, wheel, then the word list. Side-by-side puts the wheel
+   beside the grid. "Auto" goes side-by-side on laptops/desktops and on phones held
+   sideways; people can force either in Settings › Display & layout.
+   ===================================================================== */
+:root { --ek-game-scale: 1; --ek-gap: 1.25rem; --ek-pad: 1.25rem; }
+html.ek-game-small { --ek-game-scale: 0.85; }
+html.ek-game-large { --ek-game-scale: 1.15; }
+html.ek-compact { --ek-gap: 0.75rem; --ek-pad: 0.85rem; }
+
+.ek-play { display: flex; flex-direction: column; gap: var(--ek-gap); }
+.ek-play-left { display: contents; }
+.ek-play-grid { order: 1; }
+.ek-play-wheel { order: 2; padding: var(--ek-pad) !important; gap: var(--ek-gap) !important; }
+.ek-play-words { order: 3; }
+
+/* Side-by-side rules, shared by every way of turning it on (tablets and up) */
+@media (min-width: 700px) {
+  html:not(.ek-layout-stacked) .ek-play { flex-direction: row; align-items: stretch; }
+  html:not(.ek-layout-stacked) .ek-play-left { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: var(--ek-gap); }
+  html:not(.ek-layout-stacked) .ek-play-wheel { width: clamp(280px, 40%, 440px); flex-shrink: 0; }
+  html:not(.ek-layout-stacked).ek-left-hand .ek-play { flex-direction: row-reverse; }
+}
+/* Phones and small tablets held sideways */
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 699px) {
+  html:not(.ek-layout-stacked) .ek-play { flex-direction: row; align-items: stretch; }
+  html:not(.ek-layout-stacked) .ek-play-left { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: var(--ek-gap); }
+  html:not(.ek-layout-stacked) .ek-play-wheel { width: min(46%, 400px); flex-shrink: 0; }
+  html:not(.ek-layout-stacked).ek-left-hand .ek-play { flex-direction: row-reverse; }
+}
+/* Forced side-by-side on narrower portrait screens (tablets) */
+@media (min-width: 560px) and (max-width: 1023px) {
+  html.ek-layout-side .ek-play { flex-direction: row; align-items: stretch; }
+  html.ek-layout-side .ek-play-left { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: var(--ek-gap); }
+  html.ek-layout-side .ek-play-wheel { width: min(46%, 400px); flex-shrink: 0; }
+  html.ek-layout-side.ek-left-hand .ek-play { flex-direction: row-reverse; }
+}
+
+/* Crossword: cells size themselves to the space they have (container query units) */
+.ek-grid-wrap { container-type: inline-size; width: 100%; }
+.ek-grid { display: grid; gap: var(--ek-cell-gap, 6px); justify-content: center; }
+.ek-grid { --ek-cell-fit: min(var(--ek-cell), var(--ek-cell-hcap, 999px)); }
+.ek-grid > * {
+  width: var(--ek-cell-fit); height: var(--ek-cell-fit);
+  font-size: calc(var(--ek-cell-fit) * 0.52);
+}
+
+/* Letter wheel: scales with the screen and the Game size setting; tiles scale with the wheel */
+.ek-wheel {
+  width: min(100%, calc(var(--ek-wheel-max, 320px) * var(--ek-game-scale)), calc(52dvh * var(--ek-game-scale)));
+  container-type: inline-size;
+}
+.ek-wheel-tile { width: var(--ek-tile, 23%); height: var(--ek-tile, 23%); font-size: 10.5cqw; }
+.ek-wheel-tile.ek-many { --ek-tile: 19%; font-size: 8.5cqw; }
+
+/* Short screens (phones held sideways): tighter chrome so the game fits without scrolling */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ek-hide-short { display: none !important; }
+  .ek-play-wheel .ek-wheel { width: min(100%, 62dvh); }
+  .ek-app-shell { padding-bottom: 0; }
+}
+
+/* Comfortable tap targets on touch screens (Apple: 44pt, Google: 48dp) */
+@media (pointer: coarse) {
+  .ek-tap { min-height: 44px; min-width: 44px; }
+}
+
+/* iOS Safari ignores background-attachment: fixed, so paint the glow on a fixed layer */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+}
+html:not(.light) body { background: #0F0C24 !important; }
+html:not(.light) body::before {
+  background:
+    radial-gradient(1100px 600px at 0% -10%, rgba(124, 77, 255, 0.4), transparent 62%),
+    radial-gradient(900px 520px at 110% 0%, rgba(255, 122, 47, 0.2), transparent 58%),
+    radial-gradient(900px 700px at 50% 120%, rgba(124, 77, 255, 0.22), transparent 60%);
+}
+html.light body { background: #FFF7EE !important; }
+html.light body::before {
+  background:
+    radial-gradient(1100px 600px at 0% -10%, #FFE1C7 0%, transparent 60%),
+    radial-gradient(900px 520px at 110% 0%, #EBDDFF 0%, transparent 55%),
+    radial-gradient(900px 700px at 50% 120%, #FFE6EF 0%, transparent 60%);
+}
+
+/* Very wide screens: give content room without stretching lines too far */
+@media (min-width: 1600px) {
+  .ek-wide { max-width: 1400px !important; }
+}
+
+/* Header on narrow phones and with bigger text: keep everything on screen */
+@media (max-width: 399px) {
+  .ek-acct-label { display: none; }
+}
+@media (max-width: 559px) {
+  html:is(.ek-large-text, .ek-xlarge-text) .ek-acct-label { display: none; }
+  html.ek-xlarge-text .ek-brand-name { display: none; }
+}
+@media (max-width: 359px) {
+  .ek-brand-name { display: none; }
+}
+
+/* Phones held upright: keep the crossword and the wheel together on one screen */
+@media (max-width: 639px) and (orientation: portrait) {
+  .ek-grid { --ek-cell-hcap: calc((30dvh - 8px) / var(--ek-rows, 5)); }
+  .ek-wheel { width: min(100%, calc(320px * var(--ek-game-scale)), calc(36dvh * var(--ek-game-scale))); }
+  :root { --ek-gap: 0.75rem; --ek-pad: 0.9rem; }
+  html.ek-compact { --ek-gap: 0.5rem; --ek-pad: 0.6rem; }
+}
+/* Phones held sideways: header scrolls away, one-row toolbar, grid sized to the screen height */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ek-header { position: static; }
+  .ek-label-short { display: none !important; }
+  .ek-grid { --ek-cell-hcap: calc((100dvh - 96px) / var(--ek-rows, 5)); }
+  .ek-play-wheel .ek-wheel { width: min(100%, calc(58dvh * var(--ek-game-scale))); }
+  .ek-wordbox { min-height: 40px !important; }
+  .ek-toolbar { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .ek-toolbar > div { flex-wrap: nowrap !important; }
+  .ek-toolbar select { max-width: 150px; }
+}

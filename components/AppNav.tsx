@@ -13,6 +13,7 @@ import {
   GraduationCap,
   LayoutGrid,
   MoreHorizontal,
+  SlidersHorizontal,
   Repeat2,
   Smile,
   X,
@@ -48,6 +49,8 @@ const TAB_BAR_KEYS: NavKey[] = ["play", "kids", "courses", "review"];
 interface NavProps {
   activeView: AppView;
   onNavigate: (key: NavKey) => void;
+  /** Opens Settings › Display & layout (shown in the phone "More" sheet). */
+  onOpenDisplay?: () => void;
 }
 
 /** Desktop and tablet: icon pills in the header. Labels appear from xl screens up. */
@@ -67,7 +70,7 @@ export const DesktopNav: React.FC<NavProps> = ({ activeView, onNavigate }) => (
           }`}
         >
           <Icon className="w-[18px] h-[18px]" strokeWidth={2.2} />
-          <span className={active ? "inline" : "hidden xl:inline"}>{label}</span>
+          <span className={active ? "inline" : "hidden 2xl:inline"}>{label}</span>
         </button>
       );
     })}
@@ -75,7 +78,7 @@ export const DesktopNav: React.FC<NavProps> = ({ activeView, onNavigate }) => (
 );
 
 /** Phones: a bottom tab bar (like native apps) plus a "More" sheet for the rest. */
-export const MobileTabBar: React.FC<NavProps> = ({ activeView, onNavigate }) => {
+export const MobileTabBar: React.FC<NavProps> = ({ activeView, onNavigate, onOpenDisplay }) => {
   const [moreOpen, setMoreOpen] = useState(false);
   const tabItems = NAV_ITEMS.filter((n) => TAB_BAR_KEYS.includes(n.key));
   const moreItems = NAV_ITEMS.filter((n) => !TAB_BAR_KEYS.includes(n.key));
@@ -119,6 +122,19 @@ export const MobileTabBar: React.FC<NavProps> = ({ activeView, onNavigate }) => 
                   {label}
                 </button>
               ))}
+              {onOpenDisplay && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenDisplay();
+                  }}
+                  className="flex flex-col items-center gap-1.5 rounded-2xl py-3.5 font-semibold text-sm ek-tile"
+                >
+                  <SlidersHorizontal className="w-6 h-6" strokeWidth={2.2} />
+                  Display
+                </button>
+              )}
             </div>
           </div>
         </div>

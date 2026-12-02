@@ -19,12 +19,25 @@ import {
   switchProfile,
 } from "../utils/familyProfiles";
 import {
-  getTextSize,
-  getThemeChoice,
-  setTextSize,
-  setThemeChoice,
+  Density,
+  GameLayout,
+  GameSize,
+  Hand,
   TextSize,
   ThemeChoice,
+  getDensity,
+  getGameLayout,
+  getGameSize,
+  getHand,
+  getTextSize,
+  getThemeChoice,
+  resetLayoutSettings,
+  setDensity,
+  setGameLayout,
+  setGameSize,
+  setHand,
+  setTextSize,
+  setThemeChoice,
 } from "../utils/settings";
 import IntegrationsPanel from "./IntegrationsPanel";
 import { CertificatesPanel } from "./CoursesView";
@@ -342,7 +355,7 @@ const Segmented = <T extends string>({
         role="radio"
         aria-checked={value === o.id}
         onClick={() => onChange(o.id)}
-        className={`px-4 py-2 rounded-lg text-sm ${value === o.id ? "bg-amber-400 text-slate-950 font-semibold" : "text-slate-300 hover:text-white"}`}
+        className={`ek-tap px-4 py-2 rounded-lg text-sm ${value === o.id ? "bg-amber-400 text-slate-950 font-semibold" : "text-slate-300 hover:text-white"}`}
       >
         {o.label}
       </button>
@@ -383,6 +396,10 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
 }) => {
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice());
   const [text, setText] = useState<TextSize>(getTextSize());
+  const [layout, setLayoutState] = useState<GameLayout>(getGameLayout());
+  const [gameSize, setGameSizeState] = useState<GameSize>(getGameSize());
+  const [density, setDensityState] = useState<Density>(getDensity());
+  const [hand, setHandState] = useState<Hand>(getHand());
   const [notif, setNotif] = useState<string>(
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
@@ -405,7 +422,7 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
             ]}
           />
         </Row>
-        <Row title="Text size" desc="Larger text is easier for young readers and grandparents.">
+        <Row title="Text size" desc="Larger text is easier for young readers and grandparents. The whole app scales.">
           <Segmented
             label="Text size"
             value={text}
@@ -414,10 +431,86 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
               setTextSize(v);
             }}
             options={[
-              { id: "normal", label: "Normal" },
+              { id: "small", label: "A Small" },
+              { id: "normal", label: "A Normal" },
+              { id: "large", label: "A Large" },
+              { id: "xlarge", label: "A Extra large" },
+            ]}
+          />
+        </Row>
+        <Row title="Game layout" desc="Auto puts the wheel beside the crossword on big screens and phones held sideways, and below it on phones held upright.">
+          <Segmented
+            label="Game layout"
+            value={layout}
+            onChange={(v) => {
+              setLayoutState(v);
+              setGameLayout(v);
+            }}
+            options={[
+              { id: "auto", label: "✨ Auto" },
+              { id: "side", label: "◧ Side by side" },
+              { id: "stacked", label: "⬓ Stacked" },
+            ]}
+          />
+        </Row>
+        <Row title="Game size" desc="Make the letter wheel and crossword smaller or bigger.">
+          <Segmented
+            label="Game size"
+            value={gameSize}
+            onChange={(v) => {
+              setGameSizeState(v);
+              setGameSize(v);
+            }}
+            options={[
+              { id: "small", label: "Small" },
+              { id: "medium", label: "Medium" },
               { id: "large", label: "Large" },
             ]}
           />
+        </Row>
+        <Row title="Spacing" desc="Compact fits more on small screens.">
+          <Segmented
+            label="Spacing"
+            value={density}
+            onChange={(v) => {
+              setDensityState(v);
+              setDensity(v);
+            }}
+            options={[
+              { id: "comfortable", label: "Comfortable" },
+              { id: "compact", label: "Compact" },
+            ]}
+          />
+        </Row>
+        <Row title="Wheel side" desc="Left-handed puts the letter wheel on the left when it sits beside the crossword.">
+          <Segmented
+            label="Wheel side"
+            value={hand}
+            onChange={(v) => {
+              setHandState(v);
+              setHand(v);
+            }}
+            options={[
+              { id: "right", label: "✋ Right-handed" },
+              { id: "left", label: "🤚 Left-handed" },
+            ]}
+          />
+        </Row>
+        <Row title="Reset display" desc="Go back to the standard look and layout.">
+          <button
+            type="button"
+            onClick={() => {
+              resetLayoutSettings();
+              setText(getTextSize());
+              setLayoutState(getGameLayout());
+              setGameSizeState(getGameSize());
+              setDensityState(getDensity());
+              setHandState(getHand());
+            }}
+            className="ek-tap px-4 py-2 rounded-xl text-sm font-semibold bg-[#171B24] border border-slate-700 text-slate-200 hover:text-white"
+          >
+            Reset to default
+          </button>
         </Row>
         <Row title="Learning language" desc="The language for puzzles, review and the Kids corner.">
           <select

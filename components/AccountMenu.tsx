@@ -59,12 +59,13 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ signedIn, displayName, onOpen
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors whitespace-nowrap"
+        aria-label={active && active.id !== "main" ? `Account: ${active.name}` : signedIn ? `Account: ${displayName}` : "Sign in and account"}
+        className="ek-tap inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors whitespace-nowrap"
       >
         <span className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center text-sm" aria-hidden="true">
           {active?.avatar || "🙂"}
         </span>
-        <span className="max-w-[110px] truncate">
+        <span className="ek-acct-label max-w-[110px] truncate">
           {active && active.id !== "main" ? active.name : signedIn ? displayName : "Sign In"}
         </span>
         <ChevronDown className="w-3.5 h-3.5" />
