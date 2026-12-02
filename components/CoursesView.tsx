@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Lock, Volume2, X } from "lucide-react";
 import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { speakWord } from "../utils/wordMeanings";
 import {
+  availableLessons,
   Certificate,
   certificateLink,
   checkCertificate,
@@ -51,7 +52,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
   const [certs, setCerts] = useState<Certificate[]>(() => loadCertificates());
   const pack = LANGUAGE_PACKS[lang];
   const cert = certs.find((c) => c.language === lang);
-  const allPassed = LESSONS.every((l) => progress.passed.includes(l.id));
+  const lessons = availableLessons(lang);
+  const allPassed = lessons.length > 0 && lessons.every((l) => progress.passed.includes(l.id));
 
   const pickLang = (l: LanguageCode) => {
     setLang(l);
@@ -65,7 +67,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
         <TeachStep
           lang={lang}
           lesson={stage.lesson}
-          onStartQuiz={() => setStage({ kind: "quiz", lesson: stage.lesson, questions: makeQuestions(lang, stage.lesson, 8) })}
+          onStartQuiz={() => setStage({ kind: "quiz", lesson: stage.lesson, questions: makeQuestions(lang, stage.lesson) })}
         />
       </Shell>
     );
@@ -160,20 +162,20 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-white">{pack.nameEn} Foundations</h2>
-            <p className="text-sm text-slate-300">4 short lessons · final test of 20 questions · certificate</p>
+            <p className="text-sm text-slate-300">{lessons.length} short lessons · final test of 20 questions · certificate</p>
           </div>
           <div className="text-sm text-slate-200 font-semibold tabular-nums">
-            {progress.passed.length}/{LESSONS.length} lessons passed
+            {lessons.filter((l) => progress.passed.includes(l.id)).length}/{lessons.length} lessons passed
           </div>
         </div>
         <div className="h-2 rounded-full bg-slate-800 mt-4 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-sky-400 to-emerald-400" style={{ width: `${(progress.passed.length / LESSONS.length) * 100}%` }} />
+          <div className="h-full bg-gradient-to-r from-sky-400 to-emerald-400" style={{ width: `${(lessons.filter((l) => progress.passed.includes(l.id)).length / Math.max(1, lessons.length)) * 100}%` }} />
         </div>
       </section>
 
       <ol className="grid sm:grid-cols-2 gap-3">
-        {LESSONS.map((l, i) => {
-          const locked = i > 0 && !progress.passed.includes(LESSONS[i - 1].id);
+        {lessons.map((l, i) => {
+          const locked = i > 0 && !progress.passed.includes(lessons[i - 1].id);
           const done = progress.passed.includes(l.id);
           const best = progress.best[l.id];
           return (
@@ -209,7 +211,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ language, playSfx, defaultNam
           <div>
             <h3 className="text-lg font-semibold text-white">🏁 Final test</h3>
             <p className="text-sm text-slate-400">
-              {allPassed ? "20 questions from all four lessons. Score 80% or more to earn your certificate." : "Pass all four lessons to unlock the final test."}
+              {allPassed ? "20 questions on the words and letters from every lesson. Score 80% or more to earn your certificate." : "Pass every lesson to unlock the final test."}
             </p>
           </div>
           <button
@@ -249,30 +251,54 @@ const Shell: React.FC<{ onBack: () => void; children: React.ReactNode }> = ({ on
 const TeachStep: React.FC<{ lang: LanguageCode; lesson: LessonKind; onStartQuiz: () => void }> = ({ lang, lesson, onStartQuiz }) => {
   const cards = useMemo(() => teachCards(lang, lesson), [lang, lesson]);
   const meta = LESSONS.find((l) => l.id === lesson)!;
+  const [heard, setHeard] = useState<Set<number>>(new Set());
+  const hear = (i: number, say: string) => {
+    speakWord(say, lang);
+    setHeard((h) => new Set(h).add(i));
+  };
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-white">{meta.emoji} {meta.title}</h1>
-        <p className="text-sm text-slate-400">Tap each card to hear it. Then take the quick quiz (8 questions, pass with 70%).</p>
+        <p className="text-slate-300 mt-1">{meta.goal}.</p>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div className="rounded-xl bg-sky-500/10 border border-sky-500/30 px-4 py-3 text-sm text-sky-100">
+        <b>How to learn:</b> {meta.tip}
+      </div>
+      <p className="text-sm text-slate-400">
+        Learn these {cards.length} {lesson === "letters" ? "letters" : "words"}. The quiz asks only about them —
+        one question each, in different ways (picture, meaning, listening{lesson === "letters" ? ", letter names" : ""}).
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {cards.map((c, i) => (
           <button
             key={i}
             type="button"
-            onClick={() => speakWord(c.say, lang)}
-            className="rounded-2xl bg-[#11141B] border border-slate-700 hover:border-amber-400 p-4 text-center"
+            onClick={() => hear(i, c.say)}
+            className={`flex items-center gap-4 rounded-2xl bg-[#11141B] border p-4 text-left transition-colors ${
+              heard.has(i) ? "border-emerald-500/50" : "border-slate-700 hover:border-amber-400"
+            }`}
           >
-            <div className="text-4xl" aria-hidden="true">{c.emoji}</div>
-            <div className="text-2xl font-bold text-white mt-1 break-words">{c.big}</div>
-            <div className="text-xs text-slate-400 mt-1">{c.sub}</div>
-            <div className="text-xs text-amber-300 mt-2 inline-flex items-center gap-1"><Volume2 className="w-3 h-3" /> Listen</div>
+            <span className="text-5xl w-16 text-center shrink-0" aria-hidden="true">{c.emoji}</span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-3xl font-bold text-white break-words leading-tight">{c.big}</span>
+              {c.roman && <span className="block text-sm text-amber-300">{lesson === "letters" ? `name: ${c.roman}` : c.roman}</span>}
+              <span className="block text-sm text-slate-300">{c.meaning}</span>
+            </span>
+            <span className={`shrink-0 text-xs inline-flex items-center gap-1 ${heard.has(i) ? "text-emerald-300" : "text-amber-300"}`}>
+              <Volume2 className="w-4 h-4" /> {heard.has(i) ? "✓" : "Listen"}
+            </span>
           </button>
         ))}
       </div>
-      <button type="button" onClick={onStartQuiz} className="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold">
-        I'm ready — start the quiz
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onStartQuiz} className="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold">
+          I'm ready — start the quiz ({cards.length} questions)
+        </button>
+        <span className="text-xs text-slate-500">
+          {heard.size}/{cards.length} listened · pass mark {Math.round(LESSON_PASS * 100)}%
+        </span>
+      </div>
     </div>
   );
 };
@@ -288,6 +314,13 @@ const QuizRunner: React.FC<{
   const [picked, setPicked] = useState<string | null>(null);
   const [correct, setCorrect] = useState(0);
   const q = questions[idx];
+  useEffect(() => {
+    if (q?.autoPlay && q.say) {
+      const t = window.setTimeout(() => speakWord(q.say!, lang), 250);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [q, lang]);
   if (!q) return <p className="text-slate-400">Not enough content for this quiz yet.</p>;
 
   const choose = (o: string) => {
@@ -336,7 +369,7 @@ const QuizRunner: React.FC<{
             </button>
           </div>
         )}
-        <div className="grid sm:grid-cols-2 gap-3 mt-5">
+        <div className={`grid gap-3 mt-5 ${q.optionStyle === "emoji" ? "grid-cols-4" : "sm:grid-cols-2"}`}>
           {q.options.map((o) => {
             const state = picked === null ? "idle" : o === q.answer ? "right" : o === picked ? "wrong" : "dim";
             return (
@@ -345,7 +378,10 @@ const QuizRunner: React.FC<{
                 type="button"
                 onClick={() => choose(o)}
                 disabled={picked !== null}
-                className={`py-3.5 px-3 rounded-xl border text-lg font-semibold ${
+                aria-label={q.optionStyle === "emoji" ? `Picture option ${o}` : undefined}
+                className={`py-3.5 px-3 rounded-xl border font-semibold ${
+                  q.optionStyle === "emoji" ? "text-5xl" : q.optionStyle === "script" ? "text-2xl" : "text-lg"
+                } ${
                   state === "idle"
                     ? "border-slate-700 bg-[#171B24] hover:bg-[#1E2330] text-white"
                     : state === "right"
