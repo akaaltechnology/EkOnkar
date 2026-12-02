@@ -41,6 +41,12 @@ The link carries `client_reference_id=<Firebase uid>`. When a payment succeeds, 
 
 For the iOS and Android apps, use the app stores' in-app purchase system (for example through RevenueCat). Both stores charge a 15% commission to small developers.
 
+## Hosting on SiteGround
+
+The app is a static site: build it, then upload the contents of `dist/` to your site's `public_html` folder. `dist/` includes an `.htaccess` that forces HTTPS, routes all pages to the app and sets caching.
+
+Step-by-step instructions, both manual and automatic through GitHub Actions (`.github/workflows/deploy-siteground.yml`), are in the pull request that added this section. After going live, add your domain to the authorized domains list in Firebase Console > Authentication > Settings, or sign-in won't work.
+
 ## Project layout
 
 | Path | What it is |
