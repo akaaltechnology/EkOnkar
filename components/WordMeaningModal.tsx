@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
+import { getWordEmoji } from "../utils/wordPictures";
 import {
   X,
   Volume2,
@@ -33,6 +34,7 @@ const WordMeaningModal: React.FC<WordMeaningModalProps> = ({
   onRemoveVocab,
 }) => {
   const [selectedTileIdx, setSelectedTileIdx] = useState<number>(0);
+  const wordEmoji = detail ? getWordEmoji(detail.language, detail.word, detail.meaningEn) : undefined;
   const [note, setNote] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -142,7 +144,18 @@ const WordMeaningModal: React.FC<WordMeaningModalProps> = ({
               <BookOpen className="w-3.5 h-3.5 text-amber-400" />
               <span>Meaning & Usage Description</span>
             </div>
-            <p className="text-lg font-semibold text-white">{detail.meaningEn}</p>
+            <div className="flex items-center gap-4">
+              {wordEmoji && (
+                <div
+                  className="ek-bounce-in shrink-0 w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-300/20 to-pink-400/20 border border-amber-400/30 flex items-center justify-center text-5xl"
+                  role="img"
+                  aria-label={`Picture: ${detail.meaningEn}`}
+                >
+                  {wordEmoji}
+                </div>
+              )}
+              <p className="text-lg font-semibold text-white">{detail.meaningEn}</p>
+            </div>
             <p className="text-sm text-slate-300 leading-relaxed mt-2">
               {detail.usageDescription}
             </p>

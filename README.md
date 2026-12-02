@@ -11,7 +11,10 @@ Made by Akaal Technology, British Columbia, Canada.
 - **Daily review (spaced repetition)**: every word you solve goes into your review deck and comes back after 1, 3, 7, 14, 30 and 60 days. Words you needed a hint for come back sooner.
 - **Gurmukhi done right**: letter tiles keep joined (subjoined) letters together (ਪ੍ਰੀ, ਸ੍ਵ), and nukta letters (ਸ਼ ਖ਼ ਗ਼ ਜ਼ ਫ਼ ਲ਼) match however they were typed.
 - **Pronunciation and meanings**: transliteration, English meaning and spoken audio for each word.
-- **Levels, hints and bonus words**: 72 curated puzzles across 11 language packs.
+- **Levels, hints and bonus words**: 1,000+ levels across 11 languages (for example 112 in Punjabi and 241 in English), in chapters of 10 on a level map. Levels get harder in steps: more letters on the wheel and more words to find. Each level number is the same puzzle for everyone. Hand-made puzzles are mixed with levels generated from the word banks in `data/wordBanks/` (`utils/levelGenerator.ts`).
+- **Pictures with meanings**: most words show a picture (emoji) next to their meaning.
+- **Kids corner**: picture ABC charts with sound for all 11 languages (`data/alphabets.ts`), plus a picture-matching game that earns stars. Sheru the lion cheers kids on.
+- **Profile and history**: avatar, name, rank, stats, an activity calendar, progress for each language, and a list of finished puzzles.
 - **Accounts and cloud sync** (Firebase): progress, vocabulary and leaderboard entries. Firestore rules restrict each user to their own data and require a verified email.
 - **Installable and offline**: an installable web app (PWA) that keeps working without a connection.
 - **Plans**: Free; Premium at $4.99/month or $34.99/year; Family (up to 6 players) at $7.99/month or $59.99/year.
@@ -62,6 +65,7 @@ Step-by-step instructions, both manual and automatic through GitHub Actions (`.g
 
 ## Roadmap
 
+1. Native-speaker review of the word banks and ABC charts (`data/wordBanks/`, `data/alphabets.ts`); more Japanese and Korean words
 1. Recorded native-speaker audio for every Punjabi word (stored once in Firebase Storage)
 2. 500+ puzzles checked by native speakers; festival and culture packs (Vaisakhi, Gurpurab, food, proverbs)
 3. Stripe webhook plus store in-app purchases; family profiles and a family leaderboard

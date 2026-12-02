@@ -20,6 +20,19 @@ interface WordWheelProps {
   onClickSound?: () => void;
 }
 
+/** Bright tile colours (kid-friendly); white text stays readable on each. */
+const TILE_COLORS = [
+  "bg-rose-500",
+  "bg-orange-500",
+  "bg-emerald-600",
+  "bg-sky-600",
+  "bg-violet-600",
+  "bg-pink-600",
+  "bg-teal-600",
+  "bg-indigo-600",
+  "bg-amber-600",
+];
+
 const WordWheel: React.FC<WordWheelProps> = ({
   letters,
   language,
@@ -373,15 +386,21 @@ const WordWheel: React.FC<WordWheelProps> = ({
             const angle = (i / letters.length) * 2 * Math.PI - Math.PI / 2;
             const isSelected = activeIndices.includes(letterIdx);
 
+            const many = letters.length >= 7;
+            const tileColor = TILE_COLORS[letterIdx % TILE_COLORS.length];
             return (
               <div
                 key={`${letterIdx}-${letters[letterIdx]}`}
-                className={`absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer
-                  w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 text-[20px] sm:text-[24px] lg:text-[28px] font-semibold leading-none
+                className={`absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer font-bold leading-none text-white
+                  ${
+                    many
+                      ? "w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 text-[18px] sm:text-[21px] lg:text-[24px]"
+                      : "w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 text-[20px] sm:text-[24px] lg:text-[28px]"
+                  }
                   ${
                     isSelected
-                      ? "bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.45)] scale-105"
-                      : "bg-[#222733] text-slate-100 border border-slate-700/80 hover:bg-slate-700 hover:border-amber-400/50"
+                      ? "bg-white !text-slate-950 ring-4 ring-amber-300 shadow-[0_0_22px_rgba(245,158,11,0.6)] scale-110"
+                      : `${tileColor} shadow-[inset_0_-4px_0_rgba(0,0,0,0.18),0_6px_14px_rgba(0,0,0,0.35)] hover:scale-105 hover:brightness-110`
                   }
                 `}
                 style={{

@@ -20,7 +20,9 @@ export type LanguageCode =
 
 export type AppView =
   | "play"
+  | "kids"
   | "review"
+  | "profile"
   | "dashboard"
   | "dictionary"
   | "planner"
@@ -46,12 +48,15 @@ export interface PuzzleWord {
   translit: string;
   meaningEn: string;
   pos?: string;
+  /** Picture shown with the meaning (emoji). */
+  emoji?: string;
 }
 
 export interface BonusWord {
   word: string;
   translit: string;
   meaningEn: string;
+  emoji?: string;
 }
 
 export interface Puzzle {
