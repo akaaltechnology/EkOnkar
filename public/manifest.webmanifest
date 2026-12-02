@@ -1,0 +1,16 @@
+{
+  "name": "EkOnkar — ਅੱਖਰ ਚੱਕਰ Word Puzzles",
+  "short_name": "EkOnkar",
+  "description": "The daily Punjabi word puzzle for the whole family — plus 10 more languages.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0D11",
+  "theme_color": "#0F1218",
+  "lang": "pa",
+  "categories": ["games", "education", "word"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

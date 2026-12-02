@@ -106,6 +106,11 @@ import {
   loadLocalDailyProgress,
   saveLocalDailyProgress,
 } from "./utils/dailyChallenge";
+import { loadStreak, recordPlay, saveStreak, viewStreak, StreakState } from "./utils/streak";
+import { buildDailyShareText, shareText, whatsappShareUrl } from "./utils/shareResult";
+import { addReviewItem, loadReviewDeck, saveReviewDeck, ReviewItem } from "./utils/review";
+import ReviewView from "./components/ReviewView";
+import StreakBadge from "./components/StreakBadge";
 
 const TOTAL_LEVELS = 6;
 
@@ -156,6 +161,9 @@ const App: React.FC = () => {
   const initialPuzzle = initialPack.puzzles[0];
 
   const [activeView, setActiveView] = useState<AppView>("play");
+  const [streak, setStreak] = useState<StreakState>(() => loadStreak());
+  const streakRef = useRef<StreakState>(streak);
+  const [reviewDeck, setReviewDeck] = useState<ReviewItem[]>(() => loadReviewDeck());
   const [state, setState] = useState<GameState>(() => ({
     language: initialLang,
     level: 1,
@@ -612,6 +620,40 @@ const App: React.FC = () => {
         savedVocabCountOverride,
       } = params;
 
+      if (
+        eventType === "word_solved" ||
+        eventType === "level_complete" ||
+        eventType === "bonus_solved"
+      ) {
+        const upd = recordPlay(streakRef.current);
+        if (upd.changed) {
+          streakRef.current = upd.state;
+          saveStreak(upd.state);
+          setStreak(upd.state);
+          if (upd.freezeEarned) {
+            window.setTimeout(
+              () =>
+                showTemporaryMessage(
+                  `🔥 ${upd.state.current}-day streak!`,
+                  "bonus",
+                  "You earned a streak freeze ❄️"
+                ),
+              1400
+            );
+          } else if (upd.freezesUsed > 0) {
+            window.setTimeout(
+              () =>
+                showTemporaryMessage(
+                  `❄️ Streak saved`,
+                  "info",
+                  `${upd.freezesUsed} freeze used · ${upd.state.current} days`
+                ),
+              1400
+            );
+          }
+        }
+      }
+
       const curStreak = usedHintNow
         ? 0
         : solvedMainWordNow
@@ -777,6 +819,7 @@ const App: React.FC = () => {
       state.language,
       state.level,
       addNotification,
+      showTemporaryMessage,
     ]
   );
 
@@ -946,6 +989,24 @@ const App: React.FC = () => {
     }
   };
 
+  const addToReview = useCallback(
+    (
+      entry: { word: string; translit: string; meaningEn: string },
+      neededHelp: boolean
+    ) => {
+      setReviewDeck((prev) => {
+        const next = addReviewItem(
+          prev,
+          { language: state.language, ...entry },
+          neededHelp
+        );
+        if (next !== prev) saveReviewDeck(next);
+        return next;
+      });
+    },
+    [state.language]
+  );
+
   const handleWordSubmit = useCallback(
     (rawWord: string) => {
       const dailyPuzzleObj = getDailyChallengePuzzle(state.language, dailyDateKey);
@@ -989,6 +1050,7 @@ const App: React.FC = () => {
           playSfx("error");
         } else {
           const newFoundWords = [...activeFoundList, targetWord.word];
+          addToReview(targetWord, false);
           const pointsEarned = tokenCount * 20;
           const isPuzzleDone =
             newFoundWords.length === activePuzzleObj.words.length;
@@ -1178,6 +1240,7 @@ const App: React.FC = () => {
       recordAnalyticsEvent,
       addNotification,
       syncDailyCloudEntry,
+      addToReview,
     ]
   );
 
@@ -1345,6 +1408,7 @@ const App: React.FC = () => {
     if (tier === "word" && activeScore >= 30) {
       const chosen = unfound[Math.floor(Math.random() * unfound.length)];
       const newFoundWords = [...activeFoundList, chosen.word];
+      addToReview(chosen, true);
       const nextScore = activeScore - 30;
       const isPuzzleDone = newFoundWords.length === activePuzzleObj.words.length;
 
@@ -1717,6 +1781,12 @@ const App: React.FC = () => {
   };
 
   const isDailyMode = playMode === "daily";
+  const dailyShareText = buildDailyShareText({
+    progress: dailyProgress,
+    puzzle: getDailyChallengePuzzle(state.language, dailyDateKey),
+    languageNative: activePack.nameNative,
+    streakDays: viewStreak(streak).current,
+  });
   const dailyPuzzle = getDailyChallengePuzzle(state.language, dailyDateKey);
   const puzzle = isDailyMode ? dailyPuzzle : state.currentPuzzle;
   const activeFoundWords = isDailyMode
@@ -1942,6 +2012,7 @@ const App: React.FC = () => {
               [
                 ["play", "Play"],
                 ["dashboard", "Dashboard"],
+                ["review", "Review"],
                 ["dictionary", "Meanings"],
                 ["planner", "Planner"],
                 ["plans", "Plans"],
@@ -1967,6 +2038,13 @@ const App: React.FC = () => {
 
           {/* Zone 3: Notifications + Primary Account Action */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <StreakBadge
+              streak={streak}
+              onClick={() => {
+                playSfx("click");
+                setActiveView("review");
+              }}
+            />
             <button
               type="button"
               onClick={() => {
@@ -2014,7 +2092,8 @@ const App: React.FC = () => {
           [
             ["play", "Play"],
             ["dashboard", "Dashboard"],
-            ["dictionary", "Meanings"],
+            ["review", "Review"],
+                ["dictionary", "Meanings"],
             ["planner", "Planner"],
             ["plans", "Plans"],
           ] as const
@@ -2036,7 +2115,19 @@ const App: React.FC = () => {
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
-        {activeView === "dashboard" ? (
+        {activeView === "review" ? (
+          <ReviewView
+            language={state.language}
+            deck={reviewDeck}
+            streak={streak}
+            onDeckChange={(next) => {
+              setReviewDeck(next);
+              saveReviewDeck(next);
+            }}
+            onPlay={() => setActiveView("play")}
+            playSfx={playSfx}
+          />
+        ) : activeView === "dashboard" ? (
           <DashboardView
             totalScore={effectiveTotalScore}
             wordsSolvedCount={effectiveWordsSolved}
@@ -2101,6 +2192,8 @@ const App: React.FC = () => {
             isSignedIn={Boolean(authUser)}
             onSelectPlan={handleSelectPlan}
             onOpenAccount={() => setActiveView("account")}
+            userId={authUser?.uid || null}
+            userEmail={authUser?.email || null}
           />
         ) : activeView === "account" ? (
           <AccountView
@@ -2561,6 +2654,36 @@ const App: React.FC = () => {
                     </div>
 
                     <div className="flex flex-col gap-2 pt-1">
+                      <pre className="bg-[#0E1117] border border-slate-800 rounded-xl p-3 text-left text-sm text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+                        {dailyShareText}
+                      </pre>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const result = await shareText(dailyShareText);
+                          playSfx("click");
+                          showTemporaryMessage(
+                            result === "copied"
+                              ? "Copied — paste it in your family WhatsApp"
+                              : result === "shared"
+                              ? "Shared!"
+                              : "Couldn't share",
+                            result === "failed" ? "error" : "success"
+                          );
+                        }}
+                        className="w-full py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>Share result</span>
+                      </button>
+                      <a
+                        href={whatsappShareUrl(dailyShareText)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 px-5 rounded-xl bg-[#1E222D] hover:bg-slate-700 text-emerald-300 font-semibold text-sm text-center transition-colors"
+                      >
+                        Send on WhatsApp
+                      </a>
                       <button
                         type="button"
                         onClick={() =>

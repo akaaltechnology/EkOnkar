@@ -5,7 +5,13 @@
 
 import React, { useState } from "react";
 import { Check, PauseCircle, PlayCircle, ArrowRight } from "lucide-react";
-import { SUBSCRIPTION_PLANS } from "../data/subscriptionPlans";
+import {
+  BillingCycle,
+  SUBSCRIPTION_PLANS,
+  formatPrice,
+  getCheckoutUrl,
+  yearlySavingsPct,
+} from "../data/subscriptionPlans";
 import {
   SubscriptionPlanDef,
   SubscriptionStatus,
@@ -21,6 +27,8 @@ interface SubscriptionPlansViewProps {
     status: SubscriptionStatus
   ) => Promise<void>;
   onOpenAccount: () => void;
+  userId?: string | null;
+  userEmail?: string | null;
 }
 
 const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
@@ -29,8 +37,10 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
   isSignedIn,
   onSelectPlan,
   onOpenAccount,
+  userId,
+  userEmail,
 }) => {
-  const [previewDays, setPreviewDays] = useState<1 | 7 | 30>(7);
+  const [cycle, setCycle] = useState<BillingCycle>("yearly");
   const [pendingTier, setPendingTier] = useState<SubscriptionTier | null>(null);
   const [confirmPlan, setConfirmPlan] = useState<SubscriptionPlanDef | null>(
     null
@@ -42,6 +52,13 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
 
   const handleConfirmSwitch = async () => {
     if (!confirmPlan) return;
+    const checkoutUrl = getCheckoutUrl(confirmPlan, cycle, userId, userEmail);
+    if (checkoutUrl) {
+      // Real payment: hand off to the hosted checkout. The plan is switched on
+      // by the payment webhook (see README), not by the browser.
+      window.location.href = checkoutUrl;
+      return;
+    }
     setPendingTier(confirmPlan.id);
     try {
       await onSelectPlan(confirmPlan.id, "active");
@@ -57,26 +74,26 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">
-            Optional Membership Plans
+            Plans
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
-            Every puzzle and language remains playable on the free Explorer plan. Choose an optional daily pass whenever you want live calendar sync, unlimited vocabulary notes, or data exports.
+            The daily puzzle, streaks and review are free forever. Premium unlocks every pack with no ads; Family covers up to 6 players.
           </p>
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-[#12151C] border border-slate-800 rounded-lg self-start md:self-auto">
-          {([1, 7, 30] as const).map((days) => (
+          {(["monthly", "yearly"] as const).map((c) => (
             <button
-              key={days}
+              key={c}
               type="button"
-              onClick={() => setPreviewDays(days)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap tabular-nums ${
-                previewDays === days
+              onClick={() => setCycle(c)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                cycle === c
                   ? "bg-amber-400 text-slate-950 font-semibold"
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              {days === 1 ? "1 Day" : days === 7 ? "7 Days" : "30 Days"}
+              {c === "monthly" ? "Monthly" : "Yearly · save up to 42%"}
             </button>
           ))}
         </div>
@@ -102,7 +119,7 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
             </span>
           </p>
           <p className="text-lg font-bold text-white mt-0.5">
-            {activePlan.name} ({activePlan.priceLabel})
+            {activePlan.monthlyUsd === 0 ? activePlan.name : `${activePlan.name} (${activePlan.priceLabel})`}
           </p>
           {!isSignedIn && (
             <p className="text-xs text-slate-400 mt-1">
@@ -154,13 +171,13 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
         {SUBSCRIPTION_PLANS.map((plan) => {
           const isCurrent = currentTier === plan.id;
-          const totalEstimate = plan.pricePerDayUsd * previewDays;
+          const savings = yearlySavingsPct(plan);
 
           return (
             <div
               key={plan.id}
               className={`rounded-2xl p-6 border flex flex-col justify-between gap-6 ${
-                plan.id === "daily_1"
+                plan.id === "studio_3"
                   ? "bg-[#161B26] border-amber-400/50"
                   : "bg-[#12151C] border-slate-800"
               }`}
@@ -172,15 +189,22 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
                   </p>
                   <div className="flex items-baseline justify-between gap-2 mt-1">
                     <h2 className="text-xl font-bold text-white">{plan.name}</h2>
-                    <span className="text-xs text-slate-400 tabular-nums font-mono">
-                      Est. ${totalEstimate} / {previewDays}d
-                    </span>
+                    {cycle === "yearly" && savings > 0 && (
+                      <span className="text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-2 py-0.5">
+                        Save {savings}%
+                      </span>
+                    )}
                   </div>
                   <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold text-white font-mono tabular-nums">
-                      ${plan.pricePerDayUsd}
+                    <span className="text-3xl font-bold text-white tabular-nums">
+                      {formatPrice(plan, cycle)}
                     </span>
-                    <span className="text-sm text-slate-400">/ day</span>
+                    <span className="text-sm text-slate-400">
+                      {plan.monthlyUsd === 0 ? "forever" : cycle === "monthly" ? "/ month" : "/ year"}
+                    </span>
+                    {plan.profiles > 1 && (
+                      <span className="text-xs text-amber-300 ml-1">· {plan.profiles} players</span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-2 leading-relaxed">
                     {plan.tagline}
@@ -204,16 +228,16 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
                 className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
                   isCurrent && currentStatus === "active"
                     ? "bg-[#1D2330] text-emerald-300 border border-emerald-500/30 cursor-default"
-                    : plan.id === "daily_1"
+                    : plan.id === "studio_3"
                     ? "bg-amber-400 hover:bg-amber-300 text-slate-950"
                     : "bg-[#1E232F] hover:bg-slate-700 text-white border border-slate-700"
                 }`}
               >
                 {isCurrent && currentStatus === "active"
                   ? "Current Active Plan"
-                  : plan.pricePerDayUsd === 0
-                  ? "Switch to Free Explorer"
-                  : `Choose ${plan.name} ($${plan.pricePerDayUsd}/day)`}
+                  : plan.monthlyUsd === 0
+                  ? "Switch to Free"
+                  : `Choose ${plan.name}`}
               </button>
             </div>
           );
@@ -229,9 +253,9 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
           <thead>
             <tr className="border-b border-slate-800 text-slate-400">
               <th className="py-2.5 pr-4 font-medium">Capability</th>
-              <th className="py-2.5 pr-4 font-medium">Explorer ($0/day)</th>
-              <th className="py-2.5 pr-4 font-medium">Daily Scholar ($1/day)</th>
-              <th className="py-2.5 font-medium">Polyglot Studio ($3/day)</th>
+              <th className="py-2.5 pr-4 font-medium">Free</th>
+              <th className="py-2.5 pr-4 font-medium">Premium ($4.99/mo · $34.99/yr)</th>
+              <th className="py-2.5 font-medium">Family ($7.99/mo · $59.99/yr)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70 text-slate-300">
@@ -291,9 +315,11 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
               Confirm Plan Selection: {confirmPlan.name}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
-              {confirmPlan.pricePerDayUsd === 0
-                ? "Switch back to the free Explorer plan ($0/day). You keep full access to all 11 languages and local progress."
-                : `Activate the optional ${confirmPlan.name} pass at ${confirmPlan.priceLabel} (preview mode — no card charge is processed). You can pause or return to Free anytime.`}
+              {confirmPlan.monthlyUsd === 0
+                ? "Switch back to Free. You keep the daily puzzle, streaks, review and your local progress."
+                : getCheckoutUrl(confirmPlan, cycle, userId, userEmail)
+                ? `You'll go to secure checkout for ${confirmPlan.name} at ${formatPrice(confirmPlan, cycle)} ${cycle === "monthly" ? "per month" : "per year"}. Cancel anytime.`
+                : `Activate ${confirmPlan.name} at ${formatPrice(confirmPlan, cycle)} ${cycle === "monthly" ? "per month" : "per year"} (preview mode — checkout isn't connected yet, so no card is charged).`}
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
