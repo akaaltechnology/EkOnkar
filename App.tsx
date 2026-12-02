@@ -71,7 +71,7 @@ import {
 import FooterLeftContent from "./components/FooterLeftContent";
 import { DesktopNav, MobileTabBar } from "./components/AppNav";
 import Emoji from "./components/Emoji";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AchievementDef,
   AppNotification,
@@ -238,6 +238,17 @@ const App: React.FC = () => {
   const [showMeaningClues, setShowMeaningClues] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showHintPanel, setShowHintPanel] = useState(false);
+  const [hintNotice, setHintNotice] = useState<{
+    kind: "clue" | "letter" | "word";
+    big: string;
+    detail?: string;
+    note: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!hintNotice) return;
+    const t = window.setTimeout(() => setHintNotice(null), 9000);
+    return () => window.clearTimeout(t);
+  }, [hintNotice]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [inspectedMeaning, setInspectedMeaning] =
     useState<WordMeaningDetail | null>(null);
@@ -1430,6 +1441,12 @@ const App: React.FC = () => {
         "info",
         `${candidate.meaningEn}${candidate.pos ? ` (${candidate.pos})` : ""}`
       );
+      setHintNotice({
+        kind: "clue",
+        big: candidate.meaningEn,
+        detail: candidate.pos,
+        note: `A ${splitGraphemes(candidate.word, state.language).length}-tile word. The clue is also shown in the word list. (-10 points)`,
+      });
       playSfx("bonus");
       void recordAnalyticsEvent({
         eventType: "hint_used",
@@ -1498,6 +1515,11 @@ const App: React.FC = () => {
           "info",
           "-15 pts"
         );
+        setHintNotice({
+          kind: "letter",
+          big: pick.token,
+          note: "This letter is now shown in blue on the crossword. (-15 points)",
+        });
         playSfx("bonus");
         void recordAnalyticsEvent({
           eventType: "hint_used",
@@ -1548,6 +1570,12 @@ const App: React.FC = () => {
         }));
       }
 
+      setHintNotice({
+        kind: "word",
+        big: chosen.word,
+        detail: state.language === "en" ? chosen.meaningEn : `${chosen.translit} · ${chosen.meaningEn}`,
+        note: "This word is now filled in on the crossword. (-30 points)",
+      });
       showTemporaryMessage(
         `${ui.hintApplied} ${chosen.word}`,
         "info",
@@ -2732,7 +2760,6 @@ const App: React.FC = () => {
                             onClick={() => setShowHintPanel(true)}
                             disabled={
                               remainingWords.length === 0 ||
-                              activeBoardScore < 10 ||
                               (isDailyMode && dailyProgress.completed)
                             }
                             className="ek-tap inline-flex items-center gap-1.5 px-1 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 transition-colors whitespace-nowrap"
@@ -3087,7 +3114,6 @@ const App: React.FC = () => {
               dailyLabel={isDailyMode ? `Daily · UTC ${dailyDateKey}` : undefined}
               button={() => setShowHintPanel(true)}
               buttonDisabled={
-                activeBoardScore < 10 ||
                 remainingWords.length === 0 ||
                 (isDailyMode && dailyProgress.completed)
               }
@@ -3150,6 +3176,40 @@ const App: React.FC = () => {
         bilingualMode={bilingualMode}
         onClose={() => setShowHowToPlay(false)}
       />
+
+      <AnimatePresence>
+        {hintNotice && (
+          <motion.div
+            key={hintNotice.big + hintNotice.kind}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 30, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            className="ek-keep fixed left-1/2 -translate-x-1/2 z-50 w-[min(92vw,420px)] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-24 rounded-3xl bg-white text-slate-900 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)] border border-[#F1E1CF] p-4 flex items-start gap-3"
+          >
+            <span className="w-12 h-12 rounded-2xl bg-[#FFF1C9] grid place-items-center shrink-0">
+              <Emoji e={hintNotice.kind === "clue" ? "💡" : hintNotice.kind === "letter" ? "🔤" : "✨"} size={30} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9560F]">
+                {hintNotice.kind === "clue" ? "Meaning clue" : hintNotice.kind === "letter" ? "Letter revealed" : "Word solved"}
+              </p>
+              <p className="text-2xl font-extrabold leading-tight mt-0.5 break-words">{hintNotice.big}</p>
+              {hintNotice.detail && <p className="text-sm font-semibold text-slate-500">{hintNotice.detail}</p>}
+              <p className="text-sm text-slate-600 mt-1">{hintNotice.note}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHintNotice(null)}
+              className="ek-tap shrink-0 rounded-full px-3 py-2 bg-slate-100 font-bold text-sm text-slate-700"
+            >
+              Got it
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <HintPanel
         open={showHintPanel}

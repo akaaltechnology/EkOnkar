@@ -94,6 +94,11 @@ const HintPanel: React.FC<HintPanelProps> = ({
         </div>
 
         <div className="p-5 space-y-3">
+          {score < 10 && (
+            <p className="rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-200 text-sm px-3.5 py-2.5">
+              Hints cost points. You have {score} now. Find a word to earn points, then come back for a hint.
+            </p>
+          )}
           {tiers.map((tier) => (
             <button
               key={tier.id}

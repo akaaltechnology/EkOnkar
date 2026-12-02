@@ -7,6 +7,19 @@ import { DailyChallengeProgress, Puzzle } from "../types";
 import { formatElapsedTime } from "./dailyChallenge";
 
 /**
+ * The app's public web address for share messages. Set VITE_APP_URL at build time
+ * (for example https://yourapp.com). Preview, sandbox and local addresses are never shared.
+ */
+export function publicAppUrl(): string {
+  const configured = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_APP_URL;
+  if (configured) return configured;
+  if (typeof window === "undefined") return "";
+  const host = window.location.hostname;
+  if (/claudeusercontent\.com$|claude\.ai$|^localhost$|^127\.|^\[?::1\]?$/.test(host)) return "";
+  return window.location.origin + window.location.pathname;
+}
+
+/**
  * Wordle-style spoiler-free result for the daily puzzle, made to be pasted
  * into family WhatsApp groups. Shows one square per answer word (no letters).
  */
@@ -18,9 +31,7 @@ export function buildDailyShareText(params: {
   url?: string;
 }): string {
   const { progress, puzzle, languageNative, streakDays } = params;
-  const url =
-    params.url ??
-    (typeof window !== "undefined" ? window.location.origin + window.location.pathname : "");
+  const url = params.url ?? publicAppUrl();
 
   const squares = puzzle.words
     .map((w) => {
