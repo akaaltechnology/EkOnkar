@@ -1,6 +1,6 @@
 # EkOnkar — ਅੱਖਰ ਚੱਕਰ
 
-**The daily Punjabi word puzzle for the whole family.** A crossword / word-wheel game played in Gurmukhi, with optional English meanings and pronunciation, plus 10 more languages (English, Hindi, Spanish, French, German, Italian, Portuguese, Russian, Japanese, Korean).
+**The daily Punjabi word puzzle for the whole family.** A crossword / word-wheel game played in Gurmukhi, with optional English meanings and pronunciation, plus 11 more languages (English, Hindi, Mandarin Chinese, Spanish, French, German, Italian, Portuguese, Russian, Japanese, Korean).
 
 Made by Akaal Technology, British Columbia, Canada.
 
@@ -11,7 +11,17 @@ Made by Akaal Technology, British Columbia, Canada.
 - **Daily review (spaced repetition)**: every word you solve goes into your review deck and comes back after 1, 3, 7, 14, 30 and 60 days. Words you needed a hint for come back sooner.
 - **Gurmukhi done right**: letter tiles keep joined (subjoined) letters together (ਪ੍ਰੀ, ਸ੍ਵ), and nukta letters (ਸ਼ ਖ਼ ਗ਼ ਜ਼ ਫ਼ ਲ਼) match however they were typed.
 - **Pronunciation and meanings**: transliteration, English meaning and spoken audio for each word.
-- **Levels, hints and bonus words**: 72 curated puzzles across 11 language packs.
+- **Levels, hints and bonus words**: 1,000+ levels across 11 languages (for example 112 in Punjabi and 241 in English), in chapters of 10 on a level map. Levels get harder in steps: more letters on the wheel and more words to find. Each level number is the same puzzle for everyone. Hand-made puzzles are mixed with levels generated from the word banks in `data/wordBanks/` (`utils/levelGenerator.ts`).
+- **Pictures with meanings**: most words show a picture (emoji) next to their meaning.
+- **Kids corner**: picture ABC charts with sound for all 11 languages (`data/alphabets.ts`), plus a picture-matching game that earns stars. Sheru the lion cheers kids on.
+- **Courses and certificates**: a Foundations course for every language (Letters & sounds, First words, What words mean, Listening). Each lesson ends with a quiz (pass mark 70%), followed by a 20-question final test (pass mark 80%). Passing earns a certificate that can be printed, downloaded or shared. Certificates carry a check code (`utils/courses.ts`), so a shared link shows whether its details have been changed. For official verification, a server-side certificate registry is planned.
+- **World of languages**: the history, writing system, speaker numbers, timeline, fun facts and spoken "hello" and "thank you" for each language (`data/languageStories.ts`).
+- **Account menu**: My profile, Family & kids, Certificates, Settings, Sign-in & security, Schools & integrations, Plan & billing, Help & privacy.
+- **Family profiles**: separate progress for each child on one device (`utils/familyProfiles.ts`). Only the parent profile syncs to the cloud.
+- **Themes**: Auto (follows the phone's light or dark setting), Light or Dark, plus a large-text option (`utils/settings.ts`).
+- **Schools**: assignment links that open a level, the daily puzzle, the Kids ABC, a course or the language history (`?lang=pa&level=5`, `?view=kids`). Links can be shared to Google Classroom or Microsoft Teams, copied for ClassDojo, Seesaw and Remind, or shown as a QR code.
+- **Profile and history**: a hub for each language with a calendar, history, the player's words (with sound and mastery stars) and pronunciation.
+- **Profile and history (overall)**: avatar, name, rank, stats, an activity calendar, progress for each language, and a list of finished puzzles.
 - **Accounts and cloud sync** (Firebase): progress, vocabulary and leaderboard entries. Firestore rules restrict each user to their own data and require a verified email.
 - **Installable and offline**: an installable web app (PWA) that keeps working without a connection.
 - **Plans**: Free; Premium at $4.99/month or $34.99/year; Family (up to 6 players) at $7.99/month or $59.99/year.
@@ -62,6 +72,8 @@ Step-by-step instructions, both manual and automatic through GitHub Actions (`.g
 
 ## Roadmap
 
+1. Server-side certificate registry and teacher dashboard; class rosters through Clever, ClassLink or Edlink; LTI 1.3 for LMS
+1. Native-speaker review of the word banks and ABC charts (`data/wordBanks/`, `data/alphabets.ts`); more Japanese and Korean words
 1. Recorded native-speaker audio for every Punjabi word (stored once in Firebase Storage)
 2. 500+ puzzles checked by native speakers; festival and culture packs (Vaisakhi, Gurpurab, food, proverbs)
 3. Stripe webhook plus store in-app purchases; family profiles and a family leaderboard

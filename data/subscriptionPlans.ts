@@ -4,12 +4,14 @@
  */
 
 import { SubscriptionPlanDef } from "../types";
+import { FREE_LEVELS } from "../utils/entitlements";
 
 /**
  * Pricing set from 2026 benchmarks: RevenueCat's median education app is
  * $9.99/mo or $44.99/yr and casual-game subscriptions sit at $4.99/mo, while
- * Punjabi learning apps charge $30–$170/yr. EkOnkar undercuts them, and the
- * family plan targets multi-generation Punjabi households.
+ * Punjabi learning apps charge $30–$170/yr. We undercut them, and the family
+ * plan targets multi-generation households. Every line below is a feature the
+ * app enforces (see utils/entitlements.ts), so the cards never over-promise.
  *
  * Plan ids are kept stable ("daily_1", "studio_3") because they are stored
  * in Firestore and validated by firestore.rules.
@@ -22,72 +24,90 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDef[] = [
     monthlyUsd: 0,
     yearlyUsd: 0,
     priceLabel: "Free",
-    profiles: 1,
-    tagline: "The daily puzzle, streaks, review and every language — no card needed.",
+    profiles: 2,
+    tagline: "Play every day in all 12 languages. No card needed.",
     highlights: [
-      "Daily puzzle in all 11 languages + shareable results",
-      "Streaks with streak freezes and daily review",
-      "Core level packs and hints with earned points",
-      "Up to 15 saved vocabulary words",
+      "Daily puzzle in all 12 languages, with shareable results",
+      `The first ${FREE_LEVELS} levels in every language`,
+      "Kids corner ABC charts with pictures and sounds",
+      "Picture Quest: Find the word (Easy)",
+      "Course lesson 1, review and streaks",
+      "You + 1 child profile",
     ],
     limits: {
-      languages: "All 11 languages · core packs",
-      hintAccess: "Earned points (-10 / -15 / -30)",
-      vocabularyBank: "Up to 15 saved words",
-      tasksAndNotes: "Up to 25 active items",
-      calendarSync: ".ICS export",
-      analyticsExport: "7-day & 14-day view",
+      levels: `First ${FREE_LEVELS} in each language + daily puzzle`,
+      kids: "ABC charts + Picture Quest (Find the word, Easy)",
+      courses: "Lesson 1",
+      players: "You + 1 child",
+      daily: "Included",
+      progress: "Saved on this device; sync when signed in",
     },
   },
   {
     id: "daily_1",
     name: "Premium",
-    audience: "For daily players & learners",
+    audience: "For one learner who plays every day",
     monthlyUsd: 4.99,
     yearlyUsd: 34.99,
     priceLabel: "$4.99 / month",
-    profiles: 1,
-    tagline: "Every puzzle pack, unlimited review and vocabulary, offline play and no ads.",
+    profiles: 2,
+    tagline: "Everything unlocked: every level, every lesson and certificates.",
     highlights: [
-      "All puzzle packs (festival & culture packs coming soon)",
-      "Unlimited vocabulary bank and spaced review",
-      "2 free hints a day + streak repair (coming soon)",
-      "Google Calendar study reminders and full stats history",
+      "Every level in all 12 languages (1,100+)",
+      "All course lessons, the final test and online certificates",
+      "Every Picture Quest game, including listening games and Hard mode",
+      "You + 1 child profile",
+      "7-day free trial on the yearly plan",
     ],
     limits: {
-      languages: "All packs + early access",
-      hintAccess: "2 free hints / day",
-      vocabularyBank: "Unlimited",
-      tasksAndNotes: "Unlimited",
-      calendarSync: "Google Calendar + .ICS",
-      analyticsExport: "Full history",
+      levels: "All levels (1,100+)",
+      kids: "Everything, including listening games and Hard mode",
+      courses: "All lessons + certificate",
+      players: "You + 1 child",
+      daily: "Included",
+      progress: "Synced across devices",
     },
   },
   {
     id: "studio_3",
     name: "Family",
-    audience: "For the whole family — up to 6 players",
+    audience: "Best for families: up to 6 players",
     monthlyUsd: 7.99,
     yearlyUsd: 59.99,
     priceLabel: "$59.99 / year",
     profiles: 6,
-    tagline: "Premium for up to 6 family members, with a family leaderboard and kids' progress for parents.",
+    tagline: "Premium for parents, kids and grandparents, each with their own progress.",
     highlights: [
-      "Everything in Premium for up to 6 people",
-      "Family leaderboard — beat Dadi's score (coming soon)",
-      "Parent view of each child's progress (coming soon)",
-      "CSV / Markdown export of vocabulary and progress",
+      "Everything in Premium",
+      "Up to 6 players, each with their own profile and progress",
+      "Parent PIN protects settings and purchases",
+      "One subscription for the whole household",
+      "7-day free trial on the yearly plan",
     ],
     limits: {
-      languages: "All packs + early access",
-      hintAccess: "2 free hints / day each",
-      vocabularyBank: "Unlimited + export",
-      tasksAndNotes: "Unlimited + templates",
-      calendarSync: "Google + Outlook + Apple .ICS",
-      analyticsExport: "Full history + CSV",
+      levels: "All levels (1,100+)",
+      kids: "Everything, for every child",
+      courses: "All lessons + certificates for everyone",
+      players: "Up to 6",
+      daily: "Included",
+      progress: "Synced across devices",
     },
   },
 ];
+
+/** Schools, gurdwara and weekend language classes: sold by quote, not self-serve checkout. */
+export const SCHOOL_PLAN = {
+  name: "Schools & classes",
+  priceLabel: "From $3 per student / year",
+  tagline: "For Punjabi schools, gurdwara classes and heritage-language programs.",
+  highlights: [
+    "Premium for every student in the class",
+    "Share levels and courses through Google Classroom, Teams or ClassDojo",
+    "Certificates for students who pass",
+    "Minimum 15 students; invoices available",
+  ],
+  contactPhone: "+1 833 356 0911",
+};
 
 export type BillingCycle = "monthly" | "yearly";
 

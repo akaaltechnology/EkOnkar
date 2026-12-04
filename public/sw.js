@@ -1,5 +1,5 @@
 /* EkOnkar service worker: app shell + runtime cache so puzzles work offline. */
-const CACHE = "ekonkar-v1";
+const CACHE = "ekonkar-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

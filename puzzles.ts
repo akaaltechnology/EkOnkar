@@ -20,6 +20,7 @@ import {
   JAPANESE_PUZZLES,
   KOREAN_PUZZLES,
 } from "./data/packsPart2";
+import { CHINESE_PUZZLES } from "./data/packsZh";
 
 export const LANGUAGE_PACKS: Record<LanguageCode, LanguagePack> = {
   pa: {
@@ -110,6 +111,14 @@ export const LANGUAGE_PACKS: Record<LanguageCode, LanguagePack> = {
     puzzles: KOREAN_PUZZLES,
     ui: LANGUAGE_UI.ko,
   },
+  zh: {
+    code: "zh",
+    nameNative: "中文",
+    nameEn: "Mandarin Chinese",
+    scriptLabel: "Hanzi (Simplified)",
+    puzzles: CHINESE_PUZZLES,
+    ui: LANGUAGE_UI.zh,
+  },
 };
 
 export const LANGUAGE_LIST: LanguagePack[] = [
@@ -124,6 +133,7 @@ export const LANGUAGE_LIST: LanguagePack[] = [
   LANGUAGE_PACKS.ru,
   LANGUAGE_PACKS.ja,
   LANGUAGE_PACKS.ko,
+  LANGUAGE_PACKS.zh,
 ];
 
 export const WORD_WHEEL_PUZZLES: Puzzle[] = LANGUAGE_LIST.flatMap(

@@ -32,7 +32,7 @@ const StreakBadge: React.FC<StreakBadgeProps> = ({ streak, onClick }) => {
       onClick={onClick}
       title={title}
       aria-label={title}
-      className={`h-9 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold tabular-nums transition-colors ${tone}`}
+      className={`ek-tap h-9 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-xs font-bold tabular-nums transition-colors ${tone}`}
     >
       <Flame className="w-4 h-4" />
       <span>{view.current}</span>

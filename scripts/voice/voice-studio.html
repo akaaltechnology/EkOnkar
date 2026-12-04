@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice studio · record the Punjabi words</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Paaji+2:wght@500;700&family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#1b1640;--card:#26205a;--ink:#fff;--quiet:#c9c3f2;--accent:#ff7a2f;--good:#22c55e;--rec:#ef4444}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+  header{padding:14px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;flex:1}
+  .pill{background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--quiet)}
+  .bar{height:8px;background:var(--card);border-radius:8px;margin:4px 16px 0;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--good);width:0;transition:width .3s}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px;text-align:center}
+  .group{color:var(--quiet);font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+  .word{font-family:"Baloo Paaji 2","Baloo 2",sans-serif;font-size:min(30vw,150px);line-height:1.1;font-weight:700}
+  .roman{font-size:24px}
+  .meaning{color:var(--quiet);font-size:18px;min-height:1.4em}
+  .done{color:var(--good);font-size:16px;min-height:1.4em}
+  .rec{width:112px;height:112px;border-radius:50%;border:0;background:var(--rec);color:#fff;font-size:44px;box-shadow:0 8px 0 #a51d1d;cursor:pointer;touch-action:manipulation}
+  .rec.on{animation:pulse 1s infinite;box-shadow:0 0 0 10px rgba(239,68,68,.35)}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .hint{color:var(--quiet);font-size:15px;min-height:1.3em}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button.btn{min-height:48px;padding:10px 18px;border-radius:14px;border:0;font:inherit;font-size:17px;font-weight:700;cursor:pointer;background:var(--card);color:var(--ink)}
+  button.btn.go{background:var(--accent);color:#1b1640}
+  button.btn:disabled{opacity:.4}
+  footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap;justify-content:center;border-top:1px solid #ffffff1a}
+  select{font:inherit;font-size:15px;border-radius:12px;padding:8px;background:var(--card);color:var(--ink);border:0}
+  .intro{max-width:560px;background:var(--card);border-radius:18px;padding:18px;text-align:left;line-height:1.5}
+  .intro li{margin:4px 0}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎙️ Voice studio</h1>
+  <span class="pill" id="count">0 of 0 recorded</span>
+  <select id="jump" aria-label="Jump to a group"></select>
+</header>
+<div class="bar"><i id="prog"></i></div>
+
+<main id="start">
+  <div class="intro">
+    <b>Record the Punjabi words for the app, in your own voice.</b>
+    <ol>
+      <li>Sit somewhere quiet, with the phone about a hand's width from your mouth.</li>
+      <li>Tap the red button, say the word once clearly, then tap again (it also stops by itself after 3 seconds).</li>
+      <li>Listen. If it sounds good, tap <b>Keep &amp; next</b>. If not, tap <b>Redo</b>.</li>
+      <li>Do as many as you like, then come back later. Your recordings stay saved on this device until you download them.</li>
+      <li>When you're done, tap <b>Download recordings</b> and send the zip file.</li>
+    </ol>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ok"> A parent has said it's OK to use this voice in the app.</label>
+  </div>
+  <button class="btn go" id="begin" disabled>Start recording</button>
+</main>
+
+<main id="studio" hidden>
+  <div class="group" id="group"></div>
+  <div class="word" id="word" lang="pa"></div>
+  <div class="roman" id="roman"></div>
+  <div class="meaning" id="meaning"></div>
+  <div class="done" id="done"></div>
+  <button class="rec" id="rec" aria-label="Record">🎙️</button>
+  <div class="hint" id="hint">Tap the red button and say the word</div>
+  <div class="row">
+    <button class="btn" id="play" disabled>▶ Listen</button>
+    <button class="btn" id="redo" disabled>↺ Redo</button>
+    <button class="btn go" id="next">Keep &amp; next ›</button>
+  </div>
+</main>
+
+<footer id="foot" hidden>
+  <button class="btn" id="prev">‹ Back</button>
+  <button class="btn" id="skip">Skip ›</button>
+  <button class="btn" id="nextTodo">Next not recorded »</button>
+  <button class="btn go" id="dl">⬇ Download recordings</button>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+var WORDS = [{"text": "ੳ", "roman": "ooṛā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਅ", "roman": "aiṛā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ੲ", "roman": "īṛī", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਸ", "roman": "sassā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਹ", "roman": "hāhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਕ", "roman": "kakkā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਖ", "roman": "khakkhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਗ", "roman": "gaggā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਘ", "roman": "ghaggā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਙ", "roman": "ṅaṅṅā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਚ", "roman": "chachchā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਛ", "roman": "chhachhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਜ", "roman": "jajjā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਝ", "roman": "jhajjā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਞ", "roman": "ñaññā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਟ", "roman": "ṭaiṅkā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਠ", "roman": "ṭhaṭṭhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਡ", "roman": "ḍaḍḍā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਢ", "roman": "ḍhaḍḍhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਣ", "roman": "ṇāṇā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਤ", "roman": "tattā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਥ", "roman": "thatthā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਦ", "roman": "daddā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਧ", "roman": "dhaddhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਨ", "roman": "nannā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਪ", "roman": "pappā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਫ", "roman": "phapphā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਬ", "roman": "babbā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਭ", "roman": "bhabbhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਮ", "roman": "mammā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਯ", "roman": "yayyā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਰ", "roman": "rārā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਲ", "roman": "lallā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਵ", "roman": "vāvā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ੜ", "roman": "ṛāṛā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਸ਼", "roman": "shasshā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਖ਼", "roman": "khakhkhā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਗ਼", "roman": "ġaġġā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਜ਼", "roman": "zazzā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਫ਼", "roman": "fapphā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਲ਼", "roman": "ḷaḷḷā", "meaning": "Letter", "group": "1 Letters"}, {"text": "ਉੱਲੂ", "roman": "ullū", "meaning": "Owl", "group": "2 Letter words"}, {"text": "ਅੰਬ", "roman": "amb", "meaning": "Mango", "group": "2 Letter words"}, {"text": "ਇੱਟ", "roman": "iṭṭ", "meaning": "Brick", "group": "2 Letter words"}, {"text": "ਸੇਬ", "roman": "seb", "meaning": "Apple", "group": "2 Letter words"}, {"text": "ਹਾਥੀ", "roman": "hāthī", "meaning": "Elephant", "group": "2 Letter words"}, {"text": "ਕਬੂਤਰ", "roman": "kabūtar", "meaning": "Pigeon", "group": "2 Letter words"}, {"text": "ਖਿਡੌਣਾ", "roman": "khiḍauṇā", "meaning": "Toy", "group": "2 Letter words"}, {"text": "ਗਾਂ", "roman": "gāṅ", "meaning": "Cow", "group": "2 Letter words"}, {"text": "ਘਰ", "roman": "ghar", "meaning": "House", "group": "2 Letter words"}, {"text": "ਚਿੜੀ", "roman": "chiṛī", "meaning": "Sparrow", "group": "2 Letter words"}, {"text": "ਛੱਤਰੀ", "roman": "chhattrī", "meaning": "Umbrella", "group": "2 Letter words"}, {"text": "ਜਹਾਜ਼", "roman": "jahāz", "meaning": "Aeroplane / Ship", "group": "2 Letter words"}, {"text": "ਝੰਡਾ", "roman": "jhaṇḍā", "meaning": "Flag", "group": "2 Letter words"}, {"text": "ਟਮਾਟਰ", "roman": "ṭamāṭar", "meaning": "Tomato", "group": "2 Letter words"}, {"text": "ਠੰਢ", "roman": "ṭhaṇḍh", "meaning": "Cold weather", "group": "2 Letter words"}, {"text": "ਡੱਡੂ", "roman": "ḍaḍḍū", "meaning": "Frog", "group": "2 Letter words"}, {"text": "ਢੋਲ", "roman": "ḍhol", "meaning": "Drum", "group": "2 Letter words"}, {"text": "ਪਾਣੀ", "roman": "pāṇī", "meaning": "Water", "group": "2 Letter words"}, {"text": "ਤੋਤਾ", "roman": "totā", "meaning": "Parrot", "group": "2 Letter words"}, {"text": "ਥਾਲੀ", "roman": "thālī", "meaning": "Plate", "group": "2 Letter words"}, {"text": "ਦੀਵਾ", "roman": "dīvā", "meaning": "Oil lamp", "group": "2 Letter words"}, {"text": "ਧੁੱਪ", "roman": "dhupp", "meaning": "Sunshine", "group": "2 Letter words"}, {"text": "ਨਲਕਾ", "roman": "nalkā", "meaning": "Hand pump / Tap", "group": "2 Letter words"}, {"text": "ਪਤੰਗ", "roman": "pataṅg", "meaning": "Kite", "group": "2 Letter words"}, {"text": "ਫੁੱਲ", "roman": "phull", "meaning": "Flower", "group": "2 Letter words"}, {"text": "ਬੱਤਖ਼", "roman": "battakh", "meaning": "Duck", "group": "2 Letter words"}, {"text": "ਭਾਲੂ", "roman": "bhālū", "meaning": "Bear", "group": "2 Letter words"}, {"text": "ਮੋਰ", "roman": "mor", "meaning": "Peacock", "group": "2 Letter words"}, {"text": "ਯੋਗ", "roman": "yog", "meaning": "Yoga", "group": "2 Letter words"}, {"text": "ਰੇਲ", "roman": "rel", "meaning": "Train", "group": "2 Letter words"}, {"text": "ਲੱਡੂ", "roman": "laḍḍū", "meaning": "Laddoo (sweet)", "group": "2 Letter words"}, {"text": "ਵਾਜਾ", "roman": "vājā", "meaning": "Harmonium", "group": "2 Letter words"}, {"text": "ਘੋੜਾ", "roman": "ghoṛā", "meaning": "Horse", "group": "2 Letter words"}, {"text": "ਸ਼ੇਰ", "roman": "sher", "meaning": "Lion", "group": "2 Letter words"}, {"text": "ਖ਼ਰਗੋਸ਼", "roman": "khargosh", "meaning": "Rabbit", "group": "2 Letter words"}, {"text": "ਗ਼ੁਬਾਰਾ", "roman": "ġubārā", "meaning": "Balloon", "group": "2 Letter words"}, {"text": "ਜ਼ੈਬਰਾ", "roman": "zaibrā", "meaning": "Zebra", "group": "2 Letter words"}, {"text": "ਫ਼ੌਜੀ", "roman": "faujī", "meaning": "Soldier", "group": "2 Letter words"}, {"text": "ਜਲ", "roman": "Jal", "meaning": "Water", "group": "3 Picture words"}, {"text": "ਫਲ", "roman": "Phal", "meaning": "Fruit", "group": "3 Picture words"}, {"text": "ਬਲ", "roman": "Bal", "meaning": "Strength", "group": "3 Picture words"}, {"text": "ਹਲ", "roman": "Hal", "meaning": "Plough; solution", "group": "3 Picture words"}, {"text": "ਪਲ", "roman": "Pal", "meaning": "Moment", "group": "3 Picture words"}, {"text": "ਕਲ", "roman": "Kal", "meaning": "Tomorrow / Yesterday", "group": "3 Picture words"}, {"text": "ਮਨ", "roman": "Man", "meaning": "Mind / Heart", "group": "3 Picture words"}, {"text": "ਤਨ", "roman": "Tan", "meaning": "Body", "group": "3 Picture words"}, {"text": "ਧਨ", "roman": "Dhan", "meaning": "Wealth", "group": "3 Picture words"}, {"text": "ਵਨ", "roman": "Van", "meaning": "Forest", "group": "3 Picture words"}, {"text": "ਸਰ", "roman": "Sar", "meaning": "Lake; head", "group": "3 Picture words"}, {"text": "ਡਰ", "roman": "Dar", "meaning": "Fear", "group": "3 Picture words"}, {"text": "ਪਰ", "roman": "Par", "meaning": "Feather; but", "group": "3 Picture words"}, {"text": "ਜਗ", "roman": "Jag", "meaning": "World", "group": "3 Picture words"}, {"text": "ਰਸ", "roman": "Ras", "meaning": "Juice", "group": "3 Picture words"}, {"text": "ਮਤ", "roman": "Mat", "meaning": "Opinion; vote", "group": "3 Picture words"}, {"text": "ਬਸ", "roman": "Bas", "meaning": "Bus; enough", "group": "3 Picture words"}, {"text": "ਕਪ", "roman": "Kap", "meaning": "Cup", "group": "3 Picture words"}, {"text": "ਹਕ", "roman": "Hak", "meaning": "Right; claim", "group": "3 Picture words"}, {"text": "ਰਬ", "roman": "Rab", "meaning": "God", "group": "3 Picture words"}, {"text": "ਜਨ", "roman": "Jan", "meaning": "People", "group": "3 Picture words"}, {"text": "ਗਮ", "roman": "Gam", "meaning": "Sorrow", "group": "3 Picture words"}, {"text": "ਕਮਲ", "roman": "Kamal", "meaning": "Lotus", "group": "3 Picture words"}, {"text": "ਕਲਮ", "roman": "Kalam", "meaning": "Pen", "group": "3 Picture words"}, {"text": "ਨਰਮ", "roman": "Naram", "meaning": "Soft", "group": "3 Picture words"}, {"text": "ਗਰਮ", "roman": "Garam", "meaning": "Hot", "group": "3 Picture words"}, {"text": "ਧਰਮ", "roman": "Dharam", "meaning": "Faith / Duty", "group": "3 Picture words"}, {"text": "ਸ਼ਰਮ", "roman": "Sharam", "meaning": "Shyness", "group": "3 Picture words"}, {"text": "ਕਦਮ", "roman": "Kadam", "meaning": "Step", "group": "3 Picture words"}, {"text": "ਅਕਲ", "roman": "Akal", "meaning": "Wisdom", "group": "3 Picture words"}, {"text": "ਸ਼ਕਲ", "roman": "Shakal", "meaning": "Face / Shape", "group": "3 Picture words"}, {"text": "ਫ਼ਸਲ", "roman": "Fasal", "meaning": "Crop / Harvest", "group": "3 Picture words"}, {"text": "ਨਗਰ", "roman": "Nagar", "meaning": "Town / City", "group": "3 Picture words"}, {"text": "ਮਗਰ", "roman": "Magar", "meaning": "Crocodile", "group": "3 Picture words"}, {"text": "ਸਬਕ", "roman": "Sabak", "meaning": "Lesson", "group": "3 Picture words"}, {"text": "ਖ਼ਬਰ", "roman": "Khabar", "meaning": "News", "group": "3 Picture words"}, {"text": "ਨਜ਼ਰ", "roman": "Nazar", "meaning": "Sight / Gaze", "group": "3 Picture words"}, {"text": "ਸਫ਼ਰ", "roman": "Safar", "meaning": "Journey", "group": "3 Picture words"}, {"text": "ਸੜਕ", "roman": "Sarak", "meaning": "Road", "group": "3 Picture words"}, {"text": "ਬਰਫ਼", "roman": "Baraf", "meaning": "Ice / Snow", "group": "3 Picture words"}, {"text": "ਹਰਨ", "roman": "Haran", "meaning": "Deer", "group": "3 Picture words"}, {"text": "ਬਤਖ਼", "roman": "Batakh", "meaning": "Duck", "group": "3 Picture words"}, {"text": "ਮਟਰ", "roman": "Matar", "meaning": "Peas", "group": "3 Picture words"}, {"text": "ਬਟਨ", "roman": "Batan", "meaning": "Button", "group": "3 Picture words"}, {"text": "ਚਮਕ", "roman": "Chamak", "meaning": "Shine / Sparkle", "group": "3 Picture words"}, {"text": "ਸਮਝ", "roman": "Samajh", "meaning": "Understanding", "group": "3 Picture words"}, {"text": "ਵਕਤ", "roman": "Vakat", "meaning": "Time", "group": "3 Picture words"}, {"text": "ਦਰਦ", "roman": "Darad", "meaning": "Pain", "group": "3 Picture words"}, {"text": "ਮਰਦ", "roman": "Marad", "meaning": "Man", "group": "3 Picture words"}, {"text": "ਸਰਦ", "roman": "Sarad", "meaning": "Cold / Winter", "group": "3 Picture words"}, {"text": "ਮਗਨ", "roman": "Magan", "meaning": "Absorbed / Happy", "group": "3 Picture words"}, {"text": "ਪਰਬਤ", "roman": "Parbat", "meaning": "Mountain", "group": "3 Picture words"}, {"text": "ਮਸਤ", "roman": "Masat", "meaning": "Carefree / Joyful", "group": "3 Picture words"}, {"text": "ਕਸਰਤ", "roman": "Kasrat", "meaning": "Exercise", "group": "3 Picture words"}, {"text": "ਮਕਸਦ", "roman": "Maksad", "meaning": "Purpose", "group": "3 Picture words"}, {"text": "ਸ਼ਬਦ", "roman": "Shabad", "meaning": "Word; hymn", "group": "3 Picture words"}, {"text": "ਬਰਤਨ", "roman": "Bartan", "meaning": "Utensil", "group": "3 Picture words"}, {"text": "ਕਮਰਾ", "roman": "Kamra", "meaning": "Room", "group": "3 Picture words"}, {"text": "ਜੰਗਲ", "roman": "Jangal", "meaning": "Forest / Jungle", "group": "3 Picture words"}, {"text": "ਮੰਗਲ", "roman": "Mangal", "meaning": "Tuesday; Mars", "group": "3 Picture words"}, {"text": "ਪਲੰਘ", "roman": "Palangh", "meaning": "Bed", "group": "3 Picture words"}, {"text": "ਰੰਗ", "roman": "Rang", "meaning": "Colour", "group": "3 Picture words"}, {"text": "ਰਾਜਾ", "roman": "Raaja", "meaning": "King", "group": "3 Picture words"}, {"text": "ਰਾਣੀ", "roman": "Raani", "meaning": "Queen", "group": "3 Picture words"}, {"text": "ਤਾਰਾ", "roman": "Taara", "meaning": "Star", "group": "3 Picture words"}, {"text": "ਕਾਰ", "roman": "Kaar", "meaning": "Car", "group": "3 Picture words"}, {"text": "ਦਾਲ", "roman": "Daal", "meaning": "Lentils", "group": "3 Picture words"}, {"text": "ਨਾਮ", "roman": "Naam", "meaning": "Name", "group": "3 Picture words"}, {"text": "ਕਾਲਾ", "roman": "Kaala", "meaning": "Black", "group": "3 Picture words"}, {"text": "ਲਾਲ", "roman": "Laal", "meaning": "Red", "group": "3 Picture words"}, {"text": "ਮਾਲਾ", "roman": "Maala", "meaning": "Garland", "group": "3 Picture words"}, {"text": "ਸਾਲ", "roman": "Saal", "meaning": "Year", "group": "3 Picture words"}, {"text": "ਬਾਲ", "roman": "Baal", "meaning": "Child; hair", "group": "3 Picture words"}, {"text": "ਜਾਲ", "roman": "Jaal", "meaning": "Net", "group": "3 Picture words"}, {"text": "ਸ਼ਾਮ", "roman": "Shaam", "meaning": "Evening", "group": "3 Picture words"}, {"text": "ਕਾਗ਼ਜ਼", "roman": "Kaagaz", "meaning": "Paper", "group": "3 Picture words"}, {"text": "ਬਾਜ਼", "roman": "Baaz", "meaning": "Hawk", "group": "3 Picture words"}, {"text": "ਤਾਲਾ", "roman": "Taala", "meaning": "Lock", "group": "3 Picture words"}, {"text": "ਮਾਤਾ", "roman": "Maata", "meaning": "Mother", "group": "3 Picture words"}, {"text": "ਪਿਤਾ", "roman": "Pita", "meaning": "Father", "group": "3 Picture words"}, {"text": "ਭਾਰਤ", "roman": "Bhaarat", "meaning": "India", "group": "3 Picture words"}, {"text": "ਬਾਗ਼", "roman": "Baag", "meaning": "Garden", "group": "3 Picture words"}, {"text": "ਨਾਗ", "roman": "Naag", "meaning": "Cobra", "group": "3 Picture words"}, {"text": "ਮੱਛੀ", "roman": "Machhi", "meaning": "Fish", "group": "3 Picture words"}, {"text": "ਚਾਹ", "roman": "Chaah", "meaning": "Tea", "group": "3 Picture words"}, {"text": "ਰੋਟੀ", "roman": "Roti", "meaning": "Bread / Flatbread", "group": "3 Picture words"}, {"text": "ਦੁੱਧ", "roman": "Duddh", "meaning": "Milk", "group": "3 Picture words"}, {"text": "ਕੇਲਾ", "roman": "Kela", "meaning": "Banana", "group": "3 Picture words"}, {"text": "ਗਾਜਰ", "roman": "Gaajar", "meaning": "Carrot", "group": "3 Picture words"}, {"text": "ਆਲੂ", "roman": "Aalu", "meaning": "Potato", "group": "3 Picture words"}, {"text": "ਸੂਰਜ", "roman": "Sooraj", "meaning": "Sun", "group": "3 Picture words"}, {"text": "ਚੰਨ", "roman": "Chann", "meaning": "Moon", "group": "3 Picture words"}, {"text": "ਬੱਦਲ", "roman": "Baddal", "meaning": "Cloud", "group": "3 Picture words"}, {"text": "ਮੀਂਹ", "roman": "Meenh", "meaning": "Rain", "group": "3 Picture words"}, {"text": "ਹਵਾ", "roman": "Hava", "meaning": "Wind / Air", "group": "3 Picture words"}, {"text": "ਅੱਗ", "roman": "Agg", "meaning": "Fire", "group": "3 Picture words"}, {"text": "ਰੁੱਖ", "roman": "Rukkh", "meaning": "Tree", "group": "3 Picture words"}, {"text": "ਪੱਤਾ", "roman": "Patta", "meaning": "Leaf", "group": "3 Picture words"}, {"text": "ਪੰਛੀ", "roman": "Panchhi", "meaning": "Bird", "group": "3 Picture words"}, {"text": "ਬਿੱਲੀ", "roman": "Billi", "meaning": "Cat", "group": "3 Picture words"}, {"text": "ਕੁੱਤਾ", "roman": "Kutta", "meaning": "Dog", "group": "3 Picture words"}, {"text": "ਚੂਹਾ", "roman": "Chooha", "meaning": "Mouse", "group": "3 Picture words"}, {"text": "ਹੱਥ", "roman": "Hatth", "meaning": "Hand", "group": "3 Picture words"}, {"text": "ਪੈਰ", "roman": "Pair", "meaning": "Foot", "group": "3 Picture words"}, {"text": "ਅੱਖ", "roman": "Akkh", "meaning": "Eye", "group": "3 Picture words"}, {"text": "ਕੰਨ", "roman": "Kann", "meaning": "Ear", "group": "3 Picture words"}, {"text": "ਨੱਕ", "roman": "Nakk", "meaning": "Nose", "group": "3 Picture words"}, {"text": "ਮੂੰਹ", "roman": "Moonh", "meaning": "Mouth / Face", "group": "3 Picture words"}, {"text": "ਸਿਰ", "roman": "Sir", "meaning": "Head", "group": "3 Picture words"}, {"text": "ਕਿਤਾਬ", "roman": "Kitaab", "meaning": "Book", "group": "3 Picture words"}, {"text": "ਸਕੂਲ", "roman": "Sakool", "meaning": "School", "group": "3 Picture words"}, {"text": "ਕੁਰਸੀ", "roman": "Kursi", "meaning": "Chair", "group": "3 Picture words"}, {"text": "ਬੂਹਾ", "roman": "Booha", "meaning": "Door", "group": "3 Picture words"}, {"text": "ਖਿੜਕੀ", "roman": "Khidki", "meaning": "Window", "group": "3 Picture words"}, {"text": "ਘੜੀ", "roman": "Ghadi", "meaning": "Clock / Watch", "group": "3 Picture words"}, {"text": "ਗੇਂਦ", "roman": "Gend", "meaning": "Ball", "group": "3 Picture words"}, {"text": "ਖੇਡ", "roman": "Khed", "meaning": "Game / Play", "group": "3 Picture words"}, {"text": "ਗੀਤ", "roman": "Geet", "meaning": "Song", "group": "3 Picture words"}, {"text": "ਦੋਸਤ", "roman": "Dost", "meaning": "Friend", "group": "3 Picture words"}, {"text": "ਪਿਆਰ", "roman": "Pyaar", "meaning": "Love", "group": "3 Picture words"}, {"text": "ਖ਼ੁਸ਼", "roman": "Khush", "meaning": "Happy", "group": "3 Picture words"}, {"text": "ਨੀਲਾ", "roman": "Neela", "meaning": "Blue", "group": "3 Picture words"}, {"text": "ਹਰਾ", "roman": "Hara", "meaning": "Green", "group": "3 Picture words"}, {"text": "ਪੀਲਾ", "roman": "Peela", "meaning": "Yellow", "group": "3 Picture words"}, {"text": "ਚਿੱਟਾ", "roman": "Chitta", "meaning": "White", "group": "3 Picture words"}, {"text": "ਕਣਕ", "roman": "Kanak", "meaning": "Wheat", "group": "3 Picture words"}, {"text": "ਮੱਕੀ", "roman": "Makki", "meaning": "Maize / Corn", "group": "3 Picture words"}, {"text": "ਸਰ੍ਹੋਂ", "roman": "Sarhon", "meaning": "Mustard", "group": "3 Picture words"}, {"text": "ਖੇਤ", "roman": "Khet", "meaning": "Field", "group": "3 Picture words"}, {"text": "ਪਿੰਡ", "roman": "Pind", "meaning": "Village", "group": "3 Picture words"}, {"text": "ਸ਼ਹਿਰ", "roman": "Shahir", "meaning": "City", "group": "3 Picture words"}, {"text": "ਨਦੀ", "roman": "Nadi", "meaning": "River", "group": "3 Picture words"}, {"text": "ਸਮੁੰਦਰ", "roman": "Samundar", "meaning": "Sea / Ocean", "group": "3 Picture words"}, {"text": "ਪਹਾੜ", "roman": "Pahaad", "meaning": "Mountain", "group": "3 Picture words"}, {"text": "ਰਾਤ", "roman": "Raat", "meaning": "Night", "group": "3 Picture words"}, {"text": "ਦਿਨ", "roman": "Din", "meaning": "Day", "group": "3 Picture words"}, {"text": "ਸਵੇਰ", "roman": "Saver", "meaning": "Morning", "group": "3 Picture words"}, {"text": "ਗੁਰੂ", "roman": "Guru", "meaning": "Teacher / Guru", "group": "3 Picture words"}, {"text": "ਸੇਵਾ", "roman": "Seva", "meaning": "Selfless service", "group": "3 Picture words"}, {"text": "ਲੰਗਰ", "roman": "Langar", "meaning": "Community kitchen", "group": "3 Picture words"}, {"text": "ਪੱਗ", "roman": "Pagg", "meaning": "Turban", "group": "3 Picture words"}, {"text": "ਚੁੰਨੀ", "roman": "Chunni", "meaning": "Scarf", "group": "3 Picture words"}, {"text": "ਜੁੱਤੀ", "roman": "Jutti", "meaning": "Shoe", "group": "3 Picture words"}, {"text": "ਤਰਬੂਜ਼", "roman": "Tarbooz", "meaning": "Watermelon", "group": "3 Picture words"}, {"text": "ਨਿੰਬੂ", "roman": "Nimbu", "meaning": "Lemon", "group": "3 Picture words"}, {"text": "ਮਿਰਚ", "roman": "Mirach", "meaning": "Chilli", "group": "3 Picture words"}, {"text": "ਲੂਣ", "roman": "Loon", "meaning": "Salt", "group": "3 Picture words"}, {"text": "ਸ਼ਹਿਦ", "roman": "Shahid", "meaning": "Honey", "group": "3 Picture words"}, {"text": "ਤਰ", "roman": "Tar", "meaning": "Wet", "group": "3 Picture words"}, {"text": "ਕਲਸ", "roman": "Kalas", "meaning": "Pitcher / Dome", "group": "3 Picture words"}, {"text": "ਨਲ", "roman": "Nal", "meaning": "Tap / Pipe", "group": "3 Picture words"}, {"text": "ਰਤਨ", "roman": "Ratan", "meaning": "Jewel", "group": "3 Picture words"}, {"text": "ਤਰਨ", "roman": "Taran", "meaning": "Swim / Cross", "group": "3 Picture words"}, {"text": "ਗਲ", "roman": "Gal", "meaning": "Throat", "group": "4 Puzzle words"}, {"text": "ਕਰ", "roman": "Kar", "meaning": "Do", "group": "4 Puzzle words"}, {"text": "ਹਰ", "roman": "Har", "meaning": "Every", "group": "4 Puzzle words"}, {"text": "ਨਰ", "roman": "Nar", "meaning": "Male", "group": "4 Puzzle words"}, {"text": "ਰਥ", "roman": "Rath", "meaning": "Chariot", "group": "4 Puzzle words"}, {"text": "ਤਲ", "roman": "Tal", "meaning": "Bottom; fry", "group": "4 Puzzle words"}, {"text": "ਲਤ", "roman": "Lat", "meaning": "Habit", "group": "4 Puzzle words"}, {"text": "ਸਚ", "roman": "Sach", "meaning": "Truth", "group": "4 Puzzle words"}, {"text": "ਸਬ", "roman": "Sab", "meaning": "All", "group": "4 Puzzle words"}, {"text": "ਦਮ", "roman": "Dam", "meaning": "Breath; strength", "group": "4 Puzzle words"}, {"text": "ਸਰਲ", "roman": "Saral", "meaning": "Simple / Easy", "group": "4 Puzzle words"}, {"text": "ਰਸਮ", "roman": "Rasam", "meaning": "Custom / Ritual", "group": "4 Puzzle words"}, {"text": "ਕਰਮ", "roman": "Karam", "meaning": "Deed / Action", "group": "4 Puzzle words"}, {"text": "ਕਮਰ", "roman": "Kamar", "meaning": "Waist", "group": "4 Puzzle words"}, {"text": "ਨਕਲ", "roman": "Nakal", "meaning": "Copy", "group": "4 Puzzle words"}, {"text": "ਅਸਲ", "roman": "Asal", "meaning": "Real", "group": "4 Puzzle words"}, {"text": "ਨਸਲ", "roman": "Nasal", "meaning": "Breed", "group": "4 Puzzle words"}, {"text": "ਅਗਰ", "roman": "Agar", "meaning": "If", "group": "4 Puzzle words"}, {"text": "ਅਮਰ", "roman": "Amar", "meaning": "Immortal", "group": "4 Puzzle words"}, {"text": "ਅਸਰ", "roman": "Asar", "meaning": "Effect", "group": "4 Puzzle words"}, {"text": "ਕਸਰ", "roman": "Kasar", "meaning": "Shortfall", "group": "4 Puzzle words"}, {"text": "ਸਬਰ", "roman": "Sabar", "meaning": "Patience", "group": "4 Puzzle words"}, {"text": "ਗਰਦ", "roman": "Garad", "meaning": "Dust", "group": "4 Puzzle words"}, {"text": "ਲਗਨ", "roman": "Lagan", "meaning": "Dedication", "group": "4 Puzzle words"}, {"text": "ਮਤਲਬ", "roman": "Matlab", "meaning": "Meaning", "group": "4 Puzzle words"}, {"text": "ਗਰਦਨ", "roman": "Gardan", "meaning": "Neck", "group": "4 Puzzle words"}, {"text": "ਸੰਗ", "roman": "Sang", "meaning": "Together / With", "group": "4 Puzzle words"}, {"text": "ਅੰਗ", "roman": "Ang", "meaning": "Limb / Part", "group": "4 Puzzle words"}, {"text": "ਨਾਲ", "roman": "Naal", "meaning": "With", "group": "4 Puzzle words"}, {"text": "ਹਾਲ", "roman": "Haal", "meaning": "Condition; hall", "group": "4 Puzzle words"}, {"text": "ਅਨਾਰ", "roman": "Anaar", "meaning": "Pomegranate", "group": "4 Puzzle words"}, {"text": "ਮੇਜ਼", "roman": "Mez", "meaning": "Table", "group": "4 Puzzle words"}, {"text": "ਕੜਾ", "roman": "Kada", "meaning": "Steel bracelet", "group": "4 Puzzle words"}, {"text": "ਮਲ", "roman": "Mal", "meaning": "Rub; wrestler", "group": "4 Puzzle words"}, {"text": "ਸਤ", "roman": "Sat", "meaning": "Truth", "group": "4 Puzzle words"}, {"text": "ਮਸਲ", "roman": "Masal", "meaning": "Issue / Matter", "group": "4 Puzzle words"}, {"text": "ਰਲ", "roman": "Ral", "meaning": "Mix / Join", "group": "4 Puzzle words"}, {"text": "ਸਮ", "roman": "Sam", "meaning": "Equal", "group": "4 Puzzle words"}, {"text": "ਕਸ", "roman": "Kas", "meaning": "Tighten", "group": "4 Puzzle words"}, {"text": "ਨਮ", "roman": "Nam", "meaning": "Damp", "group": "4 Puzzle words"}, {"text": "ਤਰਸ", "roman": "Taras", "meaning": "Pity", "group": "4 Puzzle words"}, {"text": "ਸਤਰ", "roman": "Satar", "meaning": "Line / Row", "group": "4 Puzzle words"}, {"text": "ਤਰਕ", "roman": "Tarak", "meaning": "Logic", "group": "4 Puzzle words"}, {"text": "ਕਰਨ", "roman": "Karan", "meaning": "Reason; to do", "group": "4 Puzzle words"}, {"text": "ਸਮਰਥ", "roman": "Samrath", "meaning": "Capable", "group": "4 Puzzle words"}, {"text": "ਮਰ", "roman": "Mar", "meaning": "Die", "group": "6 Bonus words"}, {"text": "ਲਕ", "roman": "Lak", "meaning": "Waist", "group": "6 Bonus words"}, {"text": "ਮਰਨ", "roman": "Maran", "meaning": "Dying", "group": "6 Bonus words"}, {"text": "ਰਤ", "roman": "Rat", "meaning": "Immersed / Blood", "group": "6 Bonus words"}, {"text": "ਪੰਜਾਬ", "roman": "Punjab", "meaning": "Land of Five Rivers", "group": "5 Level words"}, {"text": "ਪੰਜਾ", "roman": "Panja", "meaning": "Paw / Five", "group": "5 Level words"}, {"text": "ਰਾਸ", "roman": "Raas", "meaning": "Suitable / Folk dance", "group": "6 Bonus words"}, {"text": "ਪਵਨ", "roman": "Pavan", "meaning": "Wind / Breeze", "group": "5 Level words"}, {"text": "ਵਲ", "roman": "Val", "meaning": "Towards / Twist", "group": "6 Bonus words"}, {"text": "ਬਦਲ", "roman": "Badal", "meaning": "Cloud / Change", "group": "5 Level words"}, {"text": "ਦਲ", "roman": "Dal", "meaning": "Team / Group", "group": "6 Bonus words"}, {"text": "ਬਨ", "roman": "Ban", "meaning": "Forest / Become", "group": "6 Bonus words"}, {"text": "ਪਦ", "roman": "Pad", "meaning": "Step / Rank", "group": "6 Bonus words"}, {"text": "ਬਾਗ", "roman": "Baag", "meaning": "Garden", "group": "5 Level words"}, {"text": "ਰਾਗ", "roman": "Raag", "meaning": "Musical Mode / Melody", "group": "5 Level words"}, {"text": "ਪਾਸ", "roman": "Paas", "meaning": "Near / Pass", "group": "6 Bonus words"}, {"text": "ਬਾਸ", "roman": "Baas", "meaning": "Fragrance / Abode", "group": "6 Bonus words"}, {"text": "ਅਤਰ", "roman": "Atar", "meaning": "Perfume", "group": "6 Bonus words"}, {"text": "ਕਿਨਾਰਾ", "roman": "Kinaara", "meaning": "Shore / Edge", "group": "5 Level words"}, {"text": "ਸਿਤਾਰਾ", "roman": "Sitaara", "meaning": "Star", "group": "5 Level words"}, {"text": "ਸਿਰਾ", "roman": "Sira", "meaning": "Peak / Awesome", "group": "5 Level words"}, {"text": "ਨਾਤਾ", "roman": "Naata", "meaning": "Bond / Relationship", "group": "5 Level words"}, {"text": "ਤਾਬ", "roman": "Taab", "meaning": "Radiance / Endurance", "group": "6 Bonus words"}, {"text": "ਧਰ", "roman": "Dhar", "meaning": "Place / Support", "group": "6 Bonus words"}, {"text": "ਕਾਜ", "roman": "Kaaj", "meaning": "Ceremony / Work", "group": "5 Level words"}, {"text": "ਲਾਜ", "roman": "Laaj", "meaning": "Honor / Modesty", "group": "5 Level words"}, {"text": "ਨੀਲ", "roman": "Neel", "meaning": "Indigo / Sapphire", "group": "5 Level words"}, {"text": "ਕਾਲ", "roman": "Kaal", "meaning": "Time / Era", "group": "6 Bonus words"}, {"text": "ਨਫਰਤ", "roman": "Nafrat", "meaning": "Hatred", "group": "5 Level words"}, {"text": "ਸਫਰ", "roman": "Safar", "meaning": "Journey / Travel", "group": "5 Level words"}, {"text": "ਵਰਤ", "roman": "Varat", "meaning": "Use / Fast", "group": "5 Level words"}, {"text": "ਵਤਨ", "roman": "Vatan", "meaning": "Homeland", "group": "5 Level words"}, {"text": "ਦਰਸ਼ਨ", "roman": "Darshan", "meaning": "Sight / Seeing someone", "group": "5 Level words"}, {"text": "ਦਰਜ", "roman": "Daraj", "meaning": "Recorded / Entered", "group": "5 Level words"}, {"text": "ਸ਼ਰਤ", "roman": "Sharat", "meaning": "Condition / Bet", "group": "5 Level words"}, {"text": "ਜਗਤ", "roman": "Jagat", "meaning": "World / Universe", "group": "5 Level words"}, {"text": "ਗਦਰ", "roman": "Gadar", "meaning": "Uprising / Revolution", "group": "5 Level words"}, {"text": "ਦਰ", "roman": "Dar", "meaning": "Door / Rate", "group": "6 Bonus words"}, {"text": "ਗਤ", "roman": "Gat", "meaning": "State / Liberation", "group": "6 Bonus words"}];
+var MAX_MS = 3000;
+var i = 0, clips = {}, db = null, rec = null, chunks = [], stream = null, timer = null, audio = null;
+function $(id){ return document.getElementById(id); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(function(){t.classList.remove("show")},2200); }
+function hex(s){ return Array.from(new TextEncoder().encode(s)).map(function(b){return b.toString(16).padStart(2,"0")}).join(""); }
+
+// ---- saved recordings (IndexedDB) ----
+function openDb(){ return new Promise(function(res){
+  var r = indexedDB.open("voice-studio", 1);
+  r.onupgradeneeded = function(){ r.result.createObjectStore("clips"); };
+  r.onsuccess = function(){ db = r.result; res(); };
+  r.onerror = function(){ res(); };
+}); }
+function dbAll(){ return new Promise(function(res){
+  if(!db) return res();
+  var tx = db.transaction("clips"), st = tx.objectStore("clips"), req = st.openCursor();
+  req.onsuccess = function(){ var c=req.result; if(c){ clips[c.key]=c.value; c.continue(); } else res(); };
+  req.onerror = function(){ res(); };
+}); }
+function dbPut(k,v){ if(db) db.transaction("clips","readwrite").objectStore("clips").put(v,k); }
+
+function recordedCount(){ return WORDS.filter(function(w){ return clips[w.text]; }).length; }
+function render(){
+  var w = WORDS[i];
+  $("group").textContent = w.group.replace(/^\d+ /,"") + " · " + (i+1) + " of " + WORDS.length;
+  $("word").textContent = w.text;
+  $("roman").textContent = w.roman;
+  $("meaning").textContent = w.meaning && w.meaning !== "Letter" ? w.meaning : (w.meaning === "Letter" ? "Say the letter's name" : "");
+  var has = !!clips[w.text];
+  $("done").textContent = has ? "✓ Recorded" : "";
+  $("play").disabled = !has; $("redo").disabled = !has;
+  $("hint").textContent = has ? "Listen, then keep it or redo" : "Tap the red button and say the word";
+  var n = recordedCount();
+  $("count").textContent = n + " of " + WORDS.length + " recorded";
+  $("prog").style.width = (n / WORDS.length * 100) + "%";
+  $("jump").value = w.group;
+}
+function go(n){ stopRec(true); i = Math.max(0, Math.min(WORDS.length-1, n)); render(); }
+
+// ---- recording ----
+function pickType(){
+  var types = ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"];
+  for (var k=0;k<types.length;k++){ if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[k])) return types[k]; }
+  return "";
+}
+var isRec = false;
+function startRec(){
+  if (isRec) return;
+  if (!window.MediaRecorder){ toast("This browser can't record. Try Chrome or Safari."); return; }
+  isRec = true;
+  $("rec").classList.add("on"); $("rec").textContent = "■"; $("hint").textContent = "Recording… say the word";
+  var wordIndex = i;
+  var getMic = stream ? Promise.resolve(stream) : navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  getMic.then(function(s){
+    stream = s;
+    if (!isRec) return; // stopped before the microphone was ready
+    var type = pickType(), parts = [];
+    var r = new MediaRecorder(s, type ? {mimeType:type} : undefined);
+    r.ondataavailable = function(e){ if(e.data && e.data.size) parts.push(e.data); };
+    r.onstop = function(){
+      if (r._discard || !parts.length) return;
+      var blob = new Blob(parts, {type: r.mimeType || type || "audio/webm"});
+      var w = WORDS[wordIndex]; clips[w.text] = blob; dbPut(w.text, blob);
+      if (i === wordIndex) { render(); playCurrent(); }
+    };
+    rec = r; r.start();
+    timer = setTimeout(function(){ stopRec(); }, MAX_MS);
+  }).catch(function(){ isRec = false; resetButton(); toast("Please allow the microphone, then try again."); });
+}
+function resetButton(){ $("rec").classList.remove("on"); $("rec").textContent = "🎙️"; }
+function stopRec(discard){
+  if (!isRec) return;
+  isRec = false; clearTimeout(timer); resetButton();
+  if (rec && rec.state === "recording"){ rec._discard = !!discard; rec.stop(); }
+  rec = null;
+  if (!discard) $("hint").textContent = "Saving…";
+}
+function playCurrent(){
+  var b = clips[WORDS[i].text]; if (!b) return;
+  if (audio) audio.pause();
+  audio = new Audio(URL.createObjectURL(b)); audio.play().catch(function(){});
+}
+
+$("rec").onclick = function(){ if (isRec) stopRec(); else startRec(); };
+$("play").onclick = playCurrent;
+$("redo").onclick = startRec;
+$("next").onclick = function(){ if (!clips[WORDS[i].text]) { toast("Record this one first, or tap Skip"); return; } go(i+1); };
+$("skip").onclick = function(){ go(i+1); };
+$("prev").onclick = function(){ go(i-1); };
+$("nextTodo").onclick = function(){
+  for (var k=1;k<=WORDS.length;k++){ var j=(i+k)%WORDS.length; if(!clips[WORDS[j].text]) return go(j); }
+  toast("Everything is recorded! 🎉 Download the recordings.");
+};
+document.addEventListener("keydown", function(e){
+  if ($("studio").hidden || e.target.tagName === "SELECT") return;
+  if (e.code === "Space"){ e.preventDefault(); $("rec").click(); }
+  if (e.key === "ArrowRight") go(i+1);
+  if (e.key === "ArrowLeft") go(i-1);
+  if (e.key === "Enter") $("next").click();
+});
+
+// ---- groups ----
+var groups = []; WORDS.forEach(function(w){ if (groups.indexOf(w.group) < 0) groups.push(w.group); });
+$("jump").innerHTML = groups.map(function(g){ var n = WORDS.filter(function(w){return w.group===g}).length; return '<option value="'+g+'">'+g.replace(/^\d+ /,"")+' ('+n+')</option>'; }).join("");
+$("jump").onchange = function(){ var g=$("jump").value; for (var k=0;k<WORDS.length;k++) if (WORDS[k].group===g) return go(k); };
+
+// ---- download (a plain zip, built here so it works without extra libraries) ----
+var CRC = (function(){ var t=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t.push(c>>>0); } return t; })();
+function crc32(u8){ var c=0xFFFFFFFF; for(var k=0;k<u8.length;k++) c = CRC[(c^u8[k])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){ // files: [{name, data:Uint8Array}]
+  var parts=[], central=[], offset=0, enc=new TextEncoder();
+  files.forEach(function(f){
+    var name=enc.encode(f.name), crc=crc32(f.data), size=f.data.length;
+    var h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint32(14,crc,true); h.setUint32(18,size,true); h.setUint32(22,size,true); h.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    var c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true); c.setUint32(20,size,true); c.setUint32(24,size,true); c.setUint16(28,name.length,true); c.setUint32(42,offset,true);
+    central.push(new Uint8Array(c.buffer), name);
+    offset += 30 + name.length + size;
+  });
+  var csize = central.reduce(function(a,b){ return a+b.length; },0);
+  var e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,offset,true);
+  return new Blob(parts.concat(central,[new Uint8Array(e.buffer)]),{type:"application/zip"});
+}
+$("dl").onclick = function(){
+  var have = WORDS.filter(function(w){ return clips[w.text]; });
+  if (!have.length){ toast("Nothing recorded yet"); return; }
+  var list = [];
+  Promise.all(have.map(function(w){
+    var b = clips[w.text], ext = /mp4|aac|m4a/.test(b.type) ? "m4a" : (/ogg/.test(b.type) ? "ogg" : "webm");
+    var name = "pa/" + hex(w.text) + "." + ext; list.push({word:w.text, file:name, roman:w.roman});
+    return b.arrayBuffer().then(function(ab){ return {name:name, data:new Uint8Array(ab)}; });
+  })).then(function(files){
+    files.push({name:"words.json", data:new TextEncoder().encode(JSON.stringify({lang:"pa", clips:list}, null, 1))});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(makeZip(files));
+    a.download = "voice-recordings-" + have.length + "-words.zip"; document.body.appendChild(a); a.click(); a.remove();
+    toast("Downloaded " + have.length + " recordings");
+  });
+};
+
+// ---- start ----
+$("ok").onchange = function(){ $("begin").disabled = !$("ok").checked; };
+$("begin").onclick = function(){
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){ stream = s; }).catch(function(){});
+  $("start").hidden = true; $("studio").hidden = false; $("foot").hidden = false;
+  for (var k=0;k<WORDS.length;k++){ if(!clips[WORDS[k].text]){ i=k; break; } }
+  render();
+};
+openDb().then(dbAll).then(function(){ $("count").textContent = recordedCount() + " of " + WORDS.length + " recorded"; $("prog").style.width=(recordedCount()/WORDS.length*100)+"%"; });
+</script>
+</body>
+</html>

@@ -20,6 +20,20 @@ interface WordWheelProps {
   onClickSound?: () => void;
 }
 
+/** Bright tile colours (kid-friendly); white text stays readable on each. */
+// Glossy candy tiles (brand palette). Each is a top-to-bottom gradient.
+const TILE_COLORS = [
+  "bg-gradient-to-b from-[#FF9A5C] to-[#F2611A]",
+  "bg-gradient-to-b from-[#A47BFF] to-[#6A3FE6]",
+  "bg-gradient-to-b from-[#3FDBA2] to-[#14A774]",
+  "bg-gradient-to-b from-[#5CC8FF] to-[#1E86E0]",
+  "bg-gradient-to-b from-[#FF86B0] to-[#E2477D]",
+  "bg-gradient-to-b from-[#FFCF4D] to-[#F09A00]",
+  "bg-gradient-to-b from-[#34D1D1] to-[#0E9AA7]",
+  "bg-gradient-to-b from-[#8C8CFF] to-[#4B4BD6]",
+  "bg-gradient-to-b from-[#FFA36B] to-[#E9531C]",
+];
+
 const WordWheel: React.FC<WordWheelProps> = ({
   letters,
   language,
@@ -294,7 +308,7 @@ const WordWheel: React.FC<WordWheelProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <div className="relative w-full max-w-[230px] sm:max-w-[270px] lg:max-w-[330px] mx-auto select-none touch-none">
+      <div className="ek-wheel relative mx-auto select-none touch-none">
         <div
           ref={containerRef}
           onMouseDown={handleStart}
@@ -373,15 +387,16 @@ const WordWheel: React.FC<WordWheelProps> = ({
             const angle = (i / letters.length) * 2 * Math.PI - Math.PI / 2;
             const isSelected = activeIndices.includes(letterIdx);
 
+            const many = letters.length >= 7;
+            const tileColor = TILE_COLORS[letterIdx % TILE_COLORS.length];
             return (
               <div
                 key={`${letterIdx}-${letters[letterIdx]}`}
-                className={`absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer
-                  w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 text-[20px] sm:text-[24px] lg:text-[28px] font-semibold leading-none
+                className={`ek-wheel-tile ${many ? "ek-many" : ""} absolute flex items-center justify-center rounded-full transition-all duration-150 z-10 cursor-pointer font-bold leading-none text-white
                   ${
                     isSelected
-                      ? "bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.45)] scale-105"
-                      : "bg-[#222733] text-slate-100 border border-slate-700/80 hover:bg-slate-700 hover:border-amber-400/50"
+                      ? "bg-white !text-slate-950 ring-4 ring-amber-300 shadow-[0_0_22px_rgba(245,158,11,0.6)] scale-110"
+                      : `${tileColor} shadow-[inset_0_-5px_0_rgba(0,0,0,0.2),inset_0_2px_0_rgba(255,255,255,0.35),0_8px_16px_-4px_rgba(0,0,0,0.35)] [text-shadow:0_2px_0_rgba(0,0,0,0.18)] hover:scale-105 hover:brightness-110`
                   }
                 `}
                 style={{

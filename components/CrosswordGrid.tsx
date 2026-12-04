@@ -13,6 +13,8 @@ interface CrosswordGridProps {
   foundWords: string[];
   revealedCells?: RevealedCell[];
   onWordClick?: (word: string) => void;
+  /** A found word to light up on the grid (tap a word in the list to find it). */
+  highlightWord?: string | null;
 }
 
 const CrosswordGrid: React.FC<CrosswordGridProps> = ({
@@ -21,6 +23,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   foundWords,
   revealedCells = [],
   onWordClick,
+  highlightWord,
 }) => {
   const { grid, masks, width, height, minX, minY } = useMemo(() => {
     if (!puzzle.words || puzzle.words.length === 0) {
@@ -74,6 +77,16 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
 
   if (width === 0 || height === 0) return null;
 
+  const highlightSet = useMemo(() => {
+    const set = new Set<string>();
+    const hw = puzzle.words.find((w) => w.word === highlightWord);
+    if (!hw) return set;
+    splitGraphemes(hw.word, language).forEach((_, i) => {
+      set.add(hw.direction === "h" ? `${hw.x + i},${hw.y}` : `${hw.x},${hw.y + i}`);
+    });
+    return set;
+  }, [highlightWord, puzzle, language]);
+
   const getSolvedWordAt = (relX: number, relY: number): string | null => {
     const absoluteX = relX + minX;
     const absoluteY = relY + minY;
@@ -99,25 +112,28 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   };
 
   const maxDim = Math.max(width, height);
-  const cellClass =
-    maxDim >= 8
-      ? "w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 text-[16px] sm:text-[20px] lg:text-[22px]"
-      : maxDim >= 6
-      ? "w-10 h-10 sm:w-11 sm:h-11 lg:w-12 lg:h-12 text-[19px] sm:text-[22px] lg:text-[24px]"
-      : "w-11 h-11 sm:w-13 sm:h-13 lg:w-14 lg:h-14 text-[22px] sm:text-[26px] lg:text-[30px]";
+  // Cells size themselves to the space available (see .ek-grid in index.css): never wider
+  // than the card on small phones, never bigger than a comfortable maximum on desktops.
+  const maxCell = maxDim >= 8 ? 46 : maxDim >= 6 ? 52 : 60;
+  const gapPx = maxDim >= 8 ? 4 : 6;
+  const cellSize = `min(calc(${maxCell}px * var(--ek-game-scale, 1)), calc((100cqw - ${(width - 1) * gapPx + 8}px) / ${width}))`;
+  const cellClass = "";
 
   return (
     <div
       key={puzzle.id}
-      className="flex justify-center items-center max-w-full max-h-full min-w-0 min-h-0"
+      className="ek-grid-wrap flex justify-center items-center max-w-full max-h-full min-w-0 min-h-0"
     >
       <div
-        className="grid gap-1.5 sm:gap-2 p-2 justify-center items-center"
+        className="ek-grid p-1 justify-center items-center"
         style={{
           gridTemplateColumns: `repeat(${width}, auto)`,
           gridTemplateRows: `repeat(${height}, auto)`,
           width: "fit-content",
-        }}
+          ["--ek-cell" as string]: cellSize,
+          ["--ek-cell-gap" as string]: `${gapPx}px`,
+          ["--ek-rows" as string]: String(height),
+        } as React.CSSProperties}
       >
         {grid.map((row, y) =>
           row.map((char, x) => {
@@ -125,6 +141,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
             const revealed = Boolean(solvedWord);
             const hinted = !revealed && isCellHinted(x, y);
             const isMasked = masks[y][x];
+            const lit = highlightSet.has(`${x + minX},${y + minY}`);
 
             return (
               <button
@@ -139,15 +156,15 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                 onClick={() => {
                   if (solvedWord && onWordClick) onWordClick(solvedWord);
                 }}
-                className={`${cellClass} rounded-lg flex items-center justify-center transition-all duration-200
+                className={`${cellClass} ${lit ? "ek-cell-lit" : ""} rounded-[22%] flex items-center justify-center transition-all duration-200
                   ${
                     !isMasked
                       ? "invisible pointer-events-none"
                       : revealed
-                      ? "bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 shadow-[0_4px_16px_rgba(245,158,11,0.28)] border border-amber-300/60 cursor-pointer hover:brightness-105"
+                      ? "bg-gradient-to-b from-[#FFA05C] to-[#F2691E] text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.18),inset_0_2px_0_rgba(255,255,255,0.3),0_6px_14px_-6px_rgba(242,105,30,0.7)] [text-shadow:0_1px_0_rgba(0,0,0,0.2)] cursor-pointer hover:brightness-105 ek-cell-pop"
                       : hinted
                       ? "bg-[#1A2434] border border-sky-400/70 text-sky-300 cursor-default"
-                      : "bg-[#171A21] border border-slate-700/70 text-transparent cursor-default"
+                      : "bg-[#171A21] border-2 border-slate-700/70 shadow-[inset_0_-3px_0_rgba(0,0,0,0.07)] text-transparent cursor-default"
                   }
                 `}
                 style={{
@@ -156,7 +173,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
               >
                 {isMasked && (
                   <span
-                    className={`font-semibold leading-none select-none transition-opacity duration-200 ${
+                    className={`font-extrabold leading-none select-none transition-opacity duration-200 ${
                       revealed || hinted ? "opacity-100" : "opacity-0"
                     }`}
                   >

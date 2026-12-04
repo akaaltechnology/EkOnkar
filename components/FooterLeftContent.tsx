@@ -37,8 +37,8 @@ const FooterLeftContent: React.FC<FooterLeftContentProps> = ({
   const showEnglishSub = bilingualMode && language !== "en";
 
   return (
-    <div className="w-full border-t border-slate-800/80 bg-[#0F1218]/90 px-4 sm:px-6 py-3">
-      <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4">
+    <div className="ek-hide-short w-full border-t border-slate-800/80 bg-[#0F1218]/90 px-4 sm:px-6 py-3">
+      <div className="ek-wide max-w-[1200px] mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-sm text-slate-300 tabular-nums">
           <span className="font-medium text-white">
             {dailyLabel ? dailyLabel : `${ui.levelLabel} ${levelId}/${totalLevels}`}

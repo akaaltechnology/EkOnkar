@@ -4,6 +4,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import Emoji from "./Emoji";
 import {
   Brain,
   CheckCircle2,
@@ -25,6 +26,7 @@ import {
 } from "../utils/review";
 import { StreakState, viewStreak } from "../utils/streak";
 import { speakWord } from "../utils/wordMeanings";
+import { getWordEmoji } from "../utils/wordPictures";
 
 type Sfx = "select" | "correct" | "bonus" | "error" | "win" | "click";
 
@@ -143,6 +145,11 @@ const ReviewView: React.FC<ReviewViewProps> = ({
           <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">
             Which {pack.nameEn} word means…
           </p>
+          {getWordEmoji(language, current.word, current.meaningEn) && (
+            <div className="ek-bounce-in text-6xl mb-2" role="img" aria-label={current.meaningEn} key={current.id}>
+              <Emoji e={getWordEmoji(language, current.word, current.meaningEn)} size={72} />
+            </div>
+          )}
           <p className="text-2xl font-bold text-white mb-3">{current.meaningEn}</p>
           {language !== "en" && (
             <button

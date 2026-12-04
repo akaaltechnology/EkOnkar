@@ -3,11 +3,33 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
+import './bootstrap'; // must stay the first import
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { applyDisplaySettings, watchSystemTheme } from './utils/settings';
 
+// Free, self-hosted fonts (SIL Open Font License): rounded and kid-friendly, with matching
+// Gurmukhi (Baloo Paaji 2) and Devanagari (Baloo Bhai 2) versions.
+import '@fontsource/baloo-2/400.css';
+import '@fontsource/baloo-2/500.css';
+import '@fontsource/baloo-2/600.css';
+import '@fontsource/baloo-2/700.css';
+import '@fontsource/baloo-2/800.css';
+import '@fontsource/baloo-paaji-2/400.css';
+import '@fontsource/baloo-paaji-2/600.css';
+import '@fontsource/baloo-paaji-2/700.css';
+import '@fontsource/baloo-bhai-2/400.css';
+import '@fontsource/baloo-bhai-2/600.css';
+import '@fontsource/baloo-bhai-2/700.css';
 import './index.css';
+import { preloadVoiceClips } from "./utils/voiceClips";
+
+preloadVoiceClips();
+
+applyDisplaySettings();
+watchSystemTheme();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

@@ -26,7 +26,23 @@ import {
   Calendar,
   Clock,
   Trophy,
+  X,
 } from "lucide-react";
+import Confetti, { levelCelebrationEmoji } from "./components/Confetti";
+import LevelMap from "./components/LevelMap";
+import { getLevelPuzzle, getTotalLevels } from "./utils/levels";
+import { getWordEmoji } from "./utils/wordPictures";
+import { addHistory, HistoryEntry, loadHistory } from "./utils/history";
+import KidsView from "./components/KidsView";
+import LanguagesView from "./components/LanguagesView";
+import AccountCenter, { AccountTab } from "./components/AccountCenter";
+import AccountMenu from "./components/AccountMenu";
+import { getActiveMember, isMainProfile, parentAreasLocked, switchProfile } from "./utils/familyProfiles";
+import PinPrompt from "./components/PinPrompt";
+import CoursesView, { CertificateFromLink } from "./components/CoursesView";
+import { signOutUser } from "./services/firebase";
+import ProfileView from "./components/ProfileView";
+import { getLevelProgress, saveCurrentLevel, unlockLevel } from "./utils/progress";
 import { generatePuzzle } from "./services/geminiService";
 import {
   auth,
@@ -53,6 +69,11 @@ import {
   updateSubscriptionInCloud,
 } from "./services/firebase";
 import FooterLeftContent from "./components/FooterLeftContent";
+import { DesktopNav, MobileTabBar } from "./components/AppNav";
+import Emoji from "./components/Emoji";
+import UpgradeSheet from "./components/UpgradeSheet";
+import { Feature, hasPremium, maxLevel, maxProfiles } from "./utils/entitlements";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AchievementDef,
   AppNotification,
@@ -111,8 +132,8 @@ import { buildDailyShareText, shareText, whatsappShareUrl } from "./utils/shareR
 import { addReviewItem, loadReviewDeck, saveReviewDeck, ReviewItem } from "./utils/review";
 import ReviewView from "./components/ReviewView";
 import StreakBadge from "./components/StreakBadge";
+import { BRAND } from "./config/brand";
 
-const TOTAL_LEVELS = 6;
 
 function safeReadJson<T>(key: string, fallback: T): T {
   try {
@@ -158,15 +179,44 @@ function getSavedScore(lang: LanguageCode): number {
 const App: React.FC = () => {
   const initialLang = getSavedLanguage();
   const initialPack = LANGUAGE_PACKS[initialLang];
-  const initialPuzzle = initialPack.puzzles[0];
+  const initialLevel = Math.min(getLevelProgress(initialLang).current, getTotalLevels(initialLang));
+  const initialPuzzle = getLevelPuzzle(initialLang, initialLevel);
 
   const [activeView, setActiveView] = useState<AppView>("play");
+  const [showLevelMap, setShowLevelMap] = useState(false);
+  const [accountTab, setAccountTab] = useState<AccountTab>("profile");
+  const [pinRequest, setPinRequest] = useState<{ title: string; run: () => void } | null>(null);
+  /** Runs `run` straight away, or after the parent PIN when a child is playing. */
+  const requireParent = (title: string, run: () => void) => {
+    if (parentAreasLocked()) setPinRequest({ title, run });
+    else run();
+  };
+  const PROTECTED_TABS: AccountTab[] = ["family", "security", "plan"];
+  const navigateTo = (viewKey: AppView) => {
+    playSfx("click");
+    if (viewKey === "plans") requireParent("Parents only", () => setActiveView(viewKey));
+    else setActiveView(viewKey);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+
+  const openAccountTab = (tab: AccountTab) => {
+    const go = () => {
+      setAccountTab(tab);
+      setActiveView("account");
+    };
+    if (PROTECTED_TABS.includes(tab)) requireParent("Parents only", go);
+    else go();
+  };
+  const [linkParams] = useState(() => new URLSearchParams(window.location.search));
+  const [showCertFromLink, setShowCertFromLink] = useState(() => linkParams.has("cert"));
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [unlockedLevel, setUnlockedLevel] = useState(() => getLevelProgress(initialLang).unlocked);
   const [streak, setStreak] = useState<StreakState>(() => loadStreak());
   const streakRef = useRef<StreakState>(streak);
   const [reviewDeck, setReviewDeck] = useState<ReviewItem[]>(() => loadReviewDeck());
   const [state, setState] = useState<GameState>(() => ({
     language: initialLang,
-    level: 1,
+    level: initialLevel,
     score: getSavedScore(initialLang),
     foundWords: [],
     foundBonusWords: [],
@@ -191,6 +241,26 @@ const App: React.FC = () => {
   const [showMeaningClues, setShowMeaningClues] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showHintPanel, setShowHintPanel] = useState(false);
+  const [upgradeFeature, setUpgradeFeature] = useState<Feature | null>(null);
+  const [highlightWord, setHighlightWord] = useState<string | null>(null);
+  const highlightTimer = useRef<number | null>(null);
+  const findWordOnGrid = (word: string) => {
+    if (highlightTimer.current) window.clearTimeout(highlightTimer.current);
+    setHighlightWord(word);
+    document.querySelector(".ek-play-grid")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    highlightTimer.current = window.setTimeout(() => setHighlightWord(null), 2600);
+  };
+  const [hintNotice, setHintNotice] = useState<{
+    kind: "clue" | "letter" | "word";
+    big: string;
+    detail?: string;
+    note: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!hintNotice) return;
+    const t = window.setTimeout(() => setHintNotice(null), 9000);
+    return () => window.clearTimeout(t);
+  }, [hintNotice]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [inspectedMeaning, setInspectedMeaning] =
     useState<WordMeaningDetail | null>(null);
@@ -235,7 +305,7 @@ const App: React.FC = () => {
       {
         id: "welcome_tip",
         uid: "guest",
-        title: "Welcome to EkOnKar",
+        title: `Welcome to ${BRAND.name}`,
         body: "Tap any solved word to describe its full meaning, or create an account to sync analytics across devices.",
         category: "reminder",
         read: false,
@@ -330,7 +400,8 @@ const App: React.FC = () => {
   const ui = activePack.ui;
   const showEnglishSub = bilingualMode && state.language !== "en";
 
-  const isCloudSynced = isUserVerified(authUser);
+  // Child profiles keep their progress on this device only.
+  const isCloudSynced = isUserVerified(authUser) && isMainProfile();
   const effectiveLangStats = isCloudSynced ? cloudLangStats : localLangStats;
   const effectiveSessions = isCloudSynced ? cloudSessions : localSessions;
   const effectiveVocab = isCloudSynced ? cloudVocab : localVocab;
@@ -340,6 +411,9 @@ const App: React.FC = () => {
   const effectiveSubTier: SubscriptionTier = isCloudSynced
     ? cloudSecurity?.subscriptionTier || localSubTier
     : localSubTier;
+  const effectiveSubTierRef = useRef<SubscriptionTier>(effectiveSubTier);
+  effectiveSubTierRef.current = effectiveSubTier;
+  const premium = hasPremium(effectiveSubTier);
   const effectiveSubStatus: SubscriptionStatus = isCloudSynced
     ? cloudSecurity?.subscriptionStatus || localSubStatus
     : localSubStatus;
@@ -620,6 +694,24 @@ const App: React.FC = () => {
         savedVocabCountOverride,
       } = params;
 
+      if (levelClearedNow) {
+        const puzzleNow =
+          playMode === "daily"
+            ? getDailyChallengePuzzle(state.language, dailyDateKey)
+            : state.currentPuzzle;
+        setHistory(
+          addHistory({
+            at: Date.now(),
+            mode: playMode === "daily" ? "daily" : "levels",
+            language: state.language,
+            level: playMode === "daily" ? undefined : state.level,
+            theme: puzzleNow?.themeEn || "",
+            words: puzzleNow?.words.length || 0,
+            hintsUsed: Boolean(usedHintNow),
+          })
+        );
+      }
+
       if (
         eventType === "word_solved" ||
         eventType === "level_complete" ||
@@ -820,13 +912,16 @@ const App: React.FC = () => {
       state.level,
       addNotification,
       showTemporaryMessage,
+      playMode,
+      dailyDateKey,
+      state.currentPuzzle,
     ]
   );
 
   const prefetchNextLevel = useCallback(
     async (lang: LanguageCode, currentLevel: number) => {
       const targetLevel = currentLevel + 1;
-      if (targetLevel > TOTAL_LEVELS) return;
+      if (targetLevel > getTotalLevels(lang)) return;
       if (
         activeFetch.current?.language === lang &&
         activeFetch.current?.level === targetLevel
@@ -875,12 +970,17 @@ const App: React.FC = () => {
       forceFresh = false,
       targetLang: LanguageCode = state.language
     ) => {
+      if (level > maxLevel(effectiveSubTierRef.current, getTotalLevels(targetLang))) {
+        setUpgradeFeature("levels");
+        return;
+      }
       if (
         !forceFresh &&
         targetLang === state.language &&
         state.nextPuzzle &&
-        state.nextPuzzle.difficulty === level
+        state.nextPuzzle.id === getLevelPuzzle(targetLang, level).id
       ) {
+        saveCurrentLevel(targetLang, level);
         const nextP = state.nextPuzzle;
         usedPuzzleIds.current.push(nextP.id);
         setState((prev) => ({
@@ -908,11 +1008,15 @@ const App: React.FC = () => {
       }));
 
       try {
+        // Only "play again / another puzzle" on the same level asks for a
+        // different puzzle; every other level number is a fixed puzzle.
         const exclude =
-          targetLang === state.language && state.currentPuzzle
+          targetLang === state.language && state.currentPuzzle && level === state.level && forceFresh
             ? [state.currentPuzzle.id, ...usedPuzzleIds.current.slice(-6)]
-            : usedPuzzleIds.current.slice(-6);
+            : [];
         const puzzle = await generatePuzzle(targetLang, level, exclude);
+        const prog = saveCurrentLevel(targetLang, level);
+        setUnlockedLevel(prog.unlocked);
         usedPuzzleIds.current.push(puzzle.id);
 
         setState((prev) => ({
@@ -975,8 +1079,38 @@ const App: React.FC = () => {
     activeFetch.current = null;
     setUiMessage({ text: "", type: "info" });
     setCurrentGuess("");
-    loadLevel(1, true, newLang);
+    loadLevel(Math.min(getLevelProgress(newLang).current, getTotalLevels(newLang)), true, newLang);
   };
+
+  // Links shared by teachers: ?lang=pa&level=5, ?lang=pa&view=kids|daily|course|languages
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    deepLinkHandled.current = true;
+    const lang = linkParams.get("lang") as LanguageCode | null;
+    const view = linkParams.get("view");
+    const level = Number(linkParams.get("level") || "0");
+    if (!lang && !view && !level) return;
+    const target = lang && LANGUAGE_PACKS[lang] ? lang : state.language;
+    if (level > 0) {
+      const lvl = Math.min(level, getTotalLevels(target));
+      unlockLevel(target, lvl);
+      setPlayMode("levels");
+      setActiveView("play");
+      loadLevel(lvl, true, target);
+    } else if (target !== state.language) {
+      loadLevel(Math.min(getLevelProgress(target).current, getTotalLevels(target)), true, target);
+    }
+    if (view === "kids") setActiveView("kids");
+    else if (view === "course") setActiveView("courses");
+    else if (view === "languages") setActiveView("languages");
+    else if (view === "daily") {
+      setPlayMode("daily");
+      setActiveView("play");
+    }
+    if (!linkParams.has("cert")) window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleOpenDailyForLanguage = (lang: LanguageCode) => {
     playSfx("click");
@@ -985,7 +1119,7 @@ const App: React.FC = () => {
     setPlayMode("daily");
     setActiveView("play");
     if (lang !== state.language) {
-      loadLevel(1, true, lang);
+      loadLevel(Math.min(getLevelProgress(lang).current, getTotalLevels(lang)), true, lang);
     }
   };
 
@@ -1149,7 +1283,8 @@ const App: React.FC = () => {
               );
               window.setTimeout(() => {
                 playSfx("win");
-                if (state.level >= TOTAL_LEVELS) {
+                setUnlockedLevel(unlockLevel(state.language, state.level + 1).unlocked);
+                if (state.level >= getTotalLevels(state.language)) {
                   setState((prev) => ({ ...prev, gameWon: true }));
                 } else {
                   setState((prev) => ({ ...prev, showLevelModal: true }));
@@ -1246,7 +1381,8 @@ const App: React.FC = () => {
 
   const resetGame = () => {
     playSfx("click");
-    const firstPuzzle = activePack.puzzles[0];
+    const firstPuzzle = getLevelPuzzle(state.language, 1);
+    saveCurrentLevel(state.language, 1);
     usedPuzzleIds.current = [firstPuzzle.id];
     activeFetch.current = null;
     setState((prev) => ({
@@ -1324,6 +1460,12 @@ const App: React.FC = () => {
         "info",
         `${candidate.meaningEn}${candidate.pos ? ` (${candidate.pos})` : ""}`
       );
+      setHintNotice({
+        kind: "clue",
+        big: candidate.meaningEn,
+        detail: candidate.pos,
+        note: `A ${splitGraphemes(candidate.word, state.language).length}-tile word. The clue is also shown in the word list. (-10 points)`,
+      });
       playSfx("bonus");
       void recordAnalyticsEvent({
         eventType: "hint_used",
@@ -1392,6 +1534,11 @@ const App: React.FC = () => {
           "info",
           "-15 pts"
         );
+        setHintNotice({
+          kind: "letter",
+          big: pick.token,
+          note: "This letter is now shown in blue on the crossword. (-15 points)",
+        });
         playSfx("bonus");
         void recordAnalyticsEvent({
           eventType: "hint_used",
@@ -1442,6 +1589,12 @@ const App: React.FC = () => {
         }));
       }
 
+      setHintNotice({
+        kind: "word",
+        big: chosen.word,
+        detail: state.language === "en" ? chosen.meaningEn : `${chosen.translit} · ${chosen.meaningEn}`,
+        note: "This word is now filled in on the crossword. (-30 points)",
+      });
       showTemporaryMessage(
         `${ui.hintApplied} ${chosen.word}`,
         "info",
@@ -1466,7 +1619,8 @@ const App: React.FC = () => {
       if (isPuzzleDone && playMode !== "daily") {
         window.setTimeout(() => {
           playSfx("win");
-          if (state.level >= TOTAL_LEVELS) {
+          setUnlockedLevel(unlockLevel(state.language, state.level + 1).unlocked);
+          if (state.level >= getTotalLevels(state.language)) {
             setState((prev) => ({ ...prev, gameWon: true }));
           } else {
             setState((prev) => ({ ...prev, showLevelModal: true }));
@@ -1675,7 +1829,9 @@ const App: React.FC = () => {
     safeWriteJson("akhar_local_sub_tier", tier);
     safeWriteJson("akhar_local_sub_status", status);
 
-    if (isCloudSynced && authUser) {
+    // Paid plans are switched on only by the payment server after Stripe
+    // confirms payment; the app may only move an account back to Free.
+    if (isCloudSynced && authUser && tier === "free") {
       await updateSubscriptionInCloud(authUser.uid, tier, status);
     }
 
@@ -1738,7 +1894,7 @@ const App: React.FC = () => {
     setGoogleError("");
     try {
       const created = await createGoogleCalendarEvent(googleToken, {
-        summary: `[EkOnKar] ${task.title}`,
+        summary: `[${BRAND.name}] ${task.title}`,
         description:
           task.description ||
           `${task.kind} · ${task.category} (${task.priority} priority)`,
@@ -1841,9 +1997,49 @@ const App: React.FC = () => {
       ) || null
     : null;
 
+  const closeLevelModal = () => {
+    playSfx("click");
+    setState((prev) => ({ ...prev, showLevelModal: false }));
+  };
+
   const levelModal = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="bg-[#14171F] border border-slate-700/80 rounded-2xl p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeLevelModal();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") closeLevelModal();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ui.levelComplete}
+    >
+      <Confetti />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 320, damping: 22 }}
+        className="relative bg-[#14171F] border border-slate-700/80 rounded-[28px] p-6 sm:p-8 max-w-[460px] w-full shadow-2xl flex flex-col gap-5 text-center"
+      >
+        <button
+          type="button"
+          onClick={closeLevelModal}
+          aria-label="Close"
+          title="Close"
+          autoFocus
+          className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#1E222D] hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <motion.div
+          className="mx-auto"
+          initial={{ scale: 0, rotate: -20 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.15 }}
+        >
+          <Emoji e={levelCelebrationEmoji(state.level)} size={84} />
+        </motion.div>
         <div>
           <p className="text-xs font-medium text-amber-400">
             {ui.levelLabel} {state.level} · {ui.levelCompleteSub}
@@ -1859,6 +2055,28 @@ const App: React.FC = () => {
         </div>
 
         {puzzle && (
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { e: "🧩", v: puzzle.words.length, l: ui.wordsCount },
+              { e: "⭐", v: activeFoundBonusWords.length, l: "Bonus" },
+              { e: "🏆", v: activeBoardScore, l: "Score" },
+            ].map((st, n) => (
+              <motion.div
+                key={st.l}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 + n * 0.08 }}
+                className="rounded-2xl bg-[#0E1117] border border-slate-800 py-3 flex flex-col items-center gap-0.5"
+              >
+                <Emoji e={st.e} size={26} />
+                <span className="text-xl font-extrabold text-white tabular-nums leading-tight">{st.v}</span>
+                <span className="text-[11px] font-semibold text-slate-400">{st.l}</span>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {puzzle && (
           <div className="bg-[#0E1117] border border-slate-800 rounded-xl p-3.5 text-left space-y-1.5 max-h-[220px] overflow-y-auto">
             {puzzle.words.map((pw) => (
               <button
@@ -1867,7 +2085,10 @@ const App: React.FC = () => {
                 onClick={() => openMeaningForWord(pw.word)}
                 className="w-full flex items-center justify-between gap-3 text-sm py-1.5 px-2 rounded-lg hover:bg-[#171B24] border-b border-slate-800/70 last:border-b-0 transition-colors text-left"
               >
-                <span className="font-semibold text-amber-300 text-base">
+                <span className="font-semibold text-amber-300 text-base inline-flex items-center gap-2">
+                  <span className="w-7 text-xl text-center" aria-hidden="true">
+                    <Emoji e={getWordEmoji(state.language, pw.word, pw.meaningEn, pw.emoji) || "🔤"} size="1.4em" />
+                  </span>
                   {pw.word}
                 </span>
                 <span className="text-slate-300 text-xs sm:text-sm text-right">
@@ -1920,7 +2141,7 @@ const App: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 
@@ -1987,54 +2208,50 @@ const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
+    <div className="ek-app-shell min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col">
       {state.showLevelModal && levelModal}
+      {pinRequest && (
+        <PinPrompt
+          title={pinRequest.title}
+          onCancel={() => setPinRequest(null)}
+          onOk={() => {
+            const run = pinRequest.run;
+            setPinRequest(null);
+            run();
+          }}
+        />
+      )}
+      {showLevelMap && (
+        <LevelMap
+          language={state.language}
+          currentLevel={state.level}
+          unlockedLevel={unlockedLevel}
+          freeUpTo={maxLevel(effectiveSubTier, getTotalLevels(state.language))}
+          onClose={() => setShowLevelMap(false)}
+          onPick={(lvl) => {
+            setShowLevelMap(false);
+            playSfx("click");
+            loadLevel(lvl, lvl === state.level);
+          }}
+        />
+      )}
       {state.gameWon && winModal}
 
-      {/* Top Bar: Clean 3-Zone Contract */}
-      <header className="w-full border-b border-slate-800/80 bg-[#0F1218] px-4 sm:px-6 py-3">
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Brand Title */}
+      {/* Top bar: glass header with brand, icon navigation and account */}
+      <header className="ek-header sticky top-0 z-40 w-full ek-glass border-b ek-tabbar-border px-4 sm:px-6 py-2.5">
+        <div className="ek-wide max-w-[1200px] mx-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           <button
             type="button"
             onClick={() => setActiveView("play")}
-            className="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
+            className="flex items-center gap-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
           >
-            {ui.appName}
+            <span className="ek-brand-icon w-9 h-9 rounded-xl grid place-items-center shrink-0">
+              <Emoji e="🎡" size={24} />
+            </span>
+            <span className="ek-brand-name truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{ui.appName}</span>
           </button>
 
-          {/* Zone 2: Clean Single-Line Navigation Links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
-          >
-            {(
-              [
-                ["play", "Play"],
-                ["dashboard", "Dashboard"],
-                ["review", "Review"],
-                ["dictionary", "Meanings"],
-                ["planner", "Planner"],
-                ["plans", "Plans"],
-              ] as const
-            ).map(([viewKey, label]) => (
-              <button
-                key={viewKey}
-                type="button"
-                onClick={() => {
-                  playSfx("click");
-                  setActiveView(viewKey);
-                }}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  activeView === viewKey
-                    ? "text-white border-amber-400"
-                    : "text-slate-400 border-transparent hover:text-slate-200"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <DesktopNav activeView={activeView} onNavigate={navigateTo} />
 
           {/* Zone 3: Notifications + Primary Account Action */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -2052,7 +2269,7 @@ const App: React.FC = () => {
                 setShowNotifications(true);
               }}
               aria-label={`Notifications (${unreadNotifCount} unread)`}
-              className="relative w-9 h-9 rounded-lg bg-[#171A21] hover:bg-[#1E232F] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+              className="ek-tap relative w-9 h-9 rounded-lg bg-[#171A21] hover:bg-[#1E232F] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
             >
               <Bell className="w-4 h-4" />
               {unreadNotifCount > 0 && (
@@ -2062,60 +2279,57 @@ const App: React.FC = () => {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
+            <AccountMenu
+              signedIn={Boolean(authUser)}
+              displayName={cloudProfile?.displayName || authUser?.displayName || "Account"}
+              onOpen={(tab) => {
                 playSfx("click");
-                setActiveView("account");
+                openAccountTab(tab);
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors whitespace-nowrap shrink-0"
-            >
-              <UserIcon className="w-3.5 h-3.5" />
-              <span>
-                {authUser
-                  ? cloudProfile?.displayName ||
-                    authUser.displayName ||
-                    "Account"
-                  : "Sign In"}
-              </span>
-            </button>
+              onSwitchProfile={(id) =>
+                id === "main"
+                  ? requireParent("Switch to the parent profile", () => switchProfile(id))
+                  : switchProfile(id)
+              }
+              onSignOut={() => {
+                void signOutUser();
+              }}
+            />
           </div>
         </div>
       </header>
 
-      {/* Mobile Nav Strip */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden border-b border-slate-800/80 bg-[#0F1218] px-3 py-2 flex items-center justify-between gap-1 overflow-x-auto"
-      >
-        {(
-          [
-            ["play", "Play"],
-            ["dashboard", "Dashboard"],
-            ["review", "Review"],
-                ["dictionary", "Meanings"],
-            ["planner", "Planner"],
-            ["plans", "Plans"],
-          ] as const
-        ).map(([viewKey, label]) => (
-          <button
-            key={viewKey}
-            type="button"
-            onClick={() => setActiveView(viewKey)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-              activeView === viewKey
-                ? "bg-amber-400 text-slate-950 font-semibold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <MobileTabBar activeView={activeView} onNavigate={navigateTo} onOpenDisplay={() => openAccountTab("settings")} />
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
-        {activeView === "review" ? (
+        {showCertFromLink && (
+          <CertificateFromLink
+            params={linkParams}
+            onClose={() => {
+              setShowCertFromLink(false);
+              window.history.replaceState(null, "", window.location.pathname);
+            }}
+          />
+        )}
+        {getActiveMember() && !isMainProfile() && activeView !== "kids" && (
+          <div className="w-full bg-sky-500/15 border-b border-sky-500/30 text-sky-100 text-sm px-4 py-2 text-center">
+            {getActiveMember()!.avatar} Playing as <b>{getActiveMember()!.name}</b> · progress is saved on this device
+          </div>
+        )}
+        {activeView === "kids" ? (
+          <KidsView language={state.language} playSfx={playSfx} premium={premium} onUpgrade={setUpgradeFeature} />
+        ) : activeView === "profile" ? (
+          <ProfileView
+            language={state.language}
+            history={history}
+            streak={streak}
+            reviewDeck={reviewDeck}
+            signedInName={authUser?.displayName || null}
+            onOpenAccount={() => setActiveView("account")}
+            onPlay={() => setActiveView("play")}
+          />
+        ) : activeView === "review" ? (
           <ReviewView
             language={state.language}
             deck={reviewDeck}
@@ -2196,47 +2410,102 @@ const App: React.FC = () => {
             userEmail={authUser?.email || null}
           />
         ) : activeView === "account" ? (
+          <AccountCenter
+            maxProfiles={maxProfiles(effectiveSubTier)}
+            onUpgradeProfiles={() => setUpgradeFeature("profiles")}
+            tab={accountTab}
+            onTab={openAccountTab}
+            displayName={cloudProfile?.displayName || authUser?.displayName || "Me"}
+            language={state.language}
+            onChangeLanguage={handleLanguageChange}
+            soundEnabled={soundEnabled}
+            onToggleSound={toggleSound}
+            bilingualMode={bilingualMode}
+            onToggleBilingual={toggleBilingualMode}
+            onOpenCourses={() => setActiveView("courses")}
+            renderProfile={() => (
+          <ProfileView
+                language={state.language}
+                history={history}
+                streak={streak}
+                reviewDeck={reviewDeck}
+                signedInName={authUser?.displayName || null}
+                onOpenAccount={() => setActiveView("account")}
+                onPlay={() => setActiveView("play")}
+              />
+            )}
+            renderSecurity={() => (
           <AccountView
-            authUser={authUser}
-            profile={cloudProfile}
-            security={cloudSecurity}
-            activeLanguage={state.language}
-            localSubscriptionTier={effectiveSubTier}
-            onRefreshVerification={async () => {
-              if (!authUser) return;
-              await authUser.reload();
-              const reloaded = auth.currentUser;
-              setAuthUser(reloaded);
-              setVerificationTick((t) => t + 1);
-              if (isUserVerified(reloaded)) {
-                await ensureUserDocuments(
-                  reloaded!,
-                  state.language,
-                  state.score
-                );
-                showTemporaryMessage(
-                  "Account Verified",
-                  "success",
-                  "Cloud sync activated"
-                );
-              } else {
-                showTemporaryMessage(
-                  "Still Pending",
-                  "info",
-                  "Check your email verification link or verify via SMS"
-                );
-              }
+                authUser={authUser}
+                profile={cloudProfile}
+                security={cloudSecurity}
+                activeLanguage={state.language}
+                localSubscriptionTier={effectiveSubTier}
+                onRefreshVerification={async () => {
+                  if (!authUser) return;
+                  await authUser.reload();
+                  const reloaded = auth.currentUser;
+                  setAuthUser(reloaded);
+                  setVerificationTick((t) => t + 1);
+                  if (isUserVerified(reloaded)) {
+                    await ensureUserDocuments(
+                      reloaded!,
+                      state.language,
+                      state.score
+                    );
+                    showTemporaryMessage(
+                      "Account Verified",
+                      "success",
+                      "Cloud sync activated"
+                    );
+                  } else {
+                    showTemporaryMessage(
+                      "Still Pending",
+                      "info",
+                      "Check your email verification link or verify via SMS"
+                    );
+                  }
+                }}
+                onSecurityEventToast={(msg) =>
+                  showTemporaryMessage(msg, "success")
+                }
+                onOpenPlans={() => setActiveView("plans")}
+              />
+            )}
+            renderPlans={() => (
+          <SubscriptionPlansView
+                currentTier={effectiveSubTier}
+                currentStatus={effectiveSubStatus}
+                isSignedIn={Boolean(authUser)}
+                onSelectPlan={handleSelectPlan}
+                onOpenAccount={() => setActiveView("account")}
+                userId={authUser?.uid || null}
+                userEmail={authUser?.email || null}
+              />
+            )}
+          />
+        ) : activeView === "courses" ? (
+          <CoursesView
+            language={state.language}
+            playSfx={playSfx}
+            defaultName={getActiveMember()?.name && getActiveMember()?.id !== "main" ? getActiveMember()!.name : cloudProfile?.displayName || authUser?.displayName || "Player"}
+            premium={premium}
+            onUpgrade={setUpgradeFeature}
+          />
+        ) : activeView === "languages" ? (
+          <LanguagesView
+            language={state.language}
+            onPlayLanguage={(lang) => {
+              handleLanguageChange(lang);
+              setPlayMode("levels");
+              setActiveView("play");
             }}
-            onSecurityEventToast={(msg) =>
-              showTemporaryMessage(msg, "success")
-            }
-            onOpenPlans={() => setActiveView("plans")}
           />
         ) : (
           <>
             {/* Play Workspace Toolbar (Mode + Level + Language + Bilingual + Utility Controls) */}
-            <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="ek-toolbar ek-wide w-full max-w-[1200px] mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                 <div
                   role="tablist"
                   aria-label="Game Mode"
@@ -2252,7 +2521,7 @@ const App: React.FC = () => {
                       setCurrentGuess("");
                       setUiMessage({ text: "", type: "info" });
                     }}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`ek-tap px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       !isDailyMode
                         ? "bg-amber-400 text-slate-950 font-semibold"
                         : "text-slate-400 hover:text-white"
@@ -2270,14 +2539,15 @@ const App: React.FC = () => {
                       setCurrentGuess("");
                       setUiMessage({ text: "", type: "info" });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`ek-tap inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       isDailyMode
                         ? "bg-amber-400 text-slate-950 font-semibold"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
-                    <span>Daily Challenge</span>
+                    <span className="hidden sm:inline ek-label-short">Daily Challenge</span>
+                    <span className="sm:hidden max-[399px]:sr-only">Daily</span>
                     {dailyProgress.completed && (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                     )}
@@ -2289,26 +2559,42 @@ const App: React.FC = () => {
                     aria-label="Level selection"
                     className="flex items-center gap-1 bg-[#12151C] p-1 rounded-lg border border-slate-800"
                   >
-                    {Array.from({ length: TOTAL_LEVELS }, (_, idx) => idx + 1).map(
-                      (lvl) => (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() => {
-                            playSfx("click");
-                            loadLevel(lvl, true);
-                          }}
-                          className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
-                            state.level === lvl
-                              ? "bg-amber-400 text-slate-950 font-semibold"
-                              : "text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          <span className="hidden sm:inline">{ui.levelLabel} </span>
-                          {lvl}
-                        </button>
-                      )
-                    )}
+                    <button
+                      type="button"
+                      aria-label="Previous level"
+                      disabled={state.level <= 1}
+                      onClick={() => {
+                        playSfx("click");
+                        loadLevel(state.level - 1);
+                      }}
+                      className="ek-tap w-9 h-8 rounded-md text-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx("click");
+                        setShowLevelMap(true);
+                      }}
+                      className="ek-tap px-3 py-1 text-xs font-semibold rounded-md bg-amber-400 text-slate-950 tabular-nums whitespace-nowrap"
+                      title="Open the level map"
+                    >
+                      🗺️ {ui.levelLabel} {state.level}
+                      <span className="font-normal opacity-70"> / {getTotalLevels(state.language)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next level"
+                      disabled={state.level >= Math.min(unlockedLevel, getTotalLevels(state.language))}
+                      onClick={() => {
+                        playSfx("click");
+                        loadLevel(state.level + 1);
+                      }}
+                      className="ek-tap w-9 h-8 rounded-md text-lg text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      ›
+                    </button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-3 bg-[#12151C] px-3 py-1.5 rounded-lg border border-slate-800 text-xs tabular-nums">
@@ -2335,8 +2621,8 @@ const App: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="relative inline-flex items-center">
+              <div className="flex max-sm:w-full max-sm:flex-nowrap flex-wrap items-center gap-2">
+                <label className="relative inline-flex items-center max-sm:flex-1 max-sm:min-w-0">
                   <Globe className="w-3.5 h-3.5 text-amber-400 absolute left-2.5 pointer-events-none" />
                   <select
                     aria-label="Select Language"
@@ -2344,7 +2630,7 @@ const App: React.FC = () => {
                     onChange={(e) =>
                       handleLanguageChange(e.target.value as LanguageCode)
                     }
-                    className="appearance-none bg-[#12151C] hover:bg-[#191E28] border border-slate-700/80 text-white text-xs font-medium rounded-lg pl-8 pr-7 py-2 cursor-pointer focus:outline-none focus:border-amber-400 transition-colors"
+                    className="appearance-none w-full bg-[#12151C] hover:bg-[#191E28] border border-slate-700/80 text-white text-xs font-medium rounded-lg pl-8 pr-7 py-2 cursor-pointer focus:outline-none focus:border-amber-400 transition-colors"
                   >
                     {LANGUAGE_LIST.map((pack) => (
                       <option
@@ -2388,7 +2674,7 @@ const App: React.FC = () => {
                   type="button"
                   onClick={toggleSound}
                   aria-label={soundEnabled ? "Mute sound" : "Enable sound"}
-                  className="w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                  className="ek-tap w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
                 >
                   {soundEnabled ? (
                     <Volume2 className="w-4 h-4" />
@@ -2404,7 +2690,7 @@ const App: React.FC = () => {
                     setShowHowToPlay(true);
                   }}
                   aria-label={ui.howToPlay}
-                  className="w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                  className="ek-tap w-9 h-9 rounded-lg bg-[#12151C] border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
@@ -2416,22 +2702,24 @@ const App: React.FC = () => {
                       playSfx("click");
                       loadLevel(state.level, true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#181C26] hover:bg-slate-700 text-white border border-slate-700/80 transition-colors whitespace-nowrap shrink-0"
+                    aria-label={ui.newPuzzle}
+                    title={ui.newPuzzle}
+                    className="ek-tap inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#181C26] hover:bg-slate-700 text-white border border-slate-700/80 transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{ui.newPuzzle}</span>
+                    <span className="hidden sm:inline ek-label-short">{ui.newPuzzle}</span>
                   </button>
                 )}
               </div>
             </div>
 
             {/* Main Play Area */}
-            <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row items-stretch gap-6">
+            <main className="ek-play ek-wide flex-1 w-full max-w-[1200px] mx-auto px-3 sm:px-6 py-3 sm:py-5">
               {/* Left Column: Crossword Grid + Word List */}
-              <section className="flex-1 flex flex-col gap-4 min-w-0">
+              <section className="ek-play-left">
                 {puzzle && (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
+                    <div className="ek-hide-short max-sm:hidden flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
                       <div className="flex items-center gap-2">
                         {isDailyMode && (
                           <span className="text-amber-400 font-semibold">
@@ -2454,8 +2742,29 @@ const App: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-4 sm:p-6 flex items-center justify-center min-h-[240px] sm:min-h-[300px]">
+                    {!isDailyMode &&
+                      !state.showLevelModal &&
+                      puzzle.words.length > 0 &&
+                      puzzle.words.every((w) => activeFoundWords.includes(w.word)) && (
+                        <div className="ek-bounce-in flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3">
+                          <span className="text-sm font-semibold text-emerald-200">
+                            🎉 {ui.levelComplete}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playSfx("click");
+                              loadLevel(state.level + 1);
+                            }}
+                            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold inline-flex items-center gap-1.5"
+                          >
+                            {ui.nextLevel} <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    <div className="ek-play-grid flex-1 bg-[#12151C] border border-slate-800/80 rounded-2xl p-3 sm:p-6 flex items-center justify-center min-h-[150px] sm:min-h-[300px]">
                       <CrosswordGrid
+                        highlightWord={highlightWord}
                         puzzle={puzzle}
                         language={state.language}
                         foundWords={activeFoundWords}
@@ -2464,7 +2773,7 @@ const App: React.FC = () => {
                       />
                     </div>
 
-                    <div className="bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
+                    <div className="ek-play-words bg-[#12151C] border border-slate-800/80 rounded-2xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                         <h2 className="text-xs font-semibold text-slate-300">
                           {ui.wordsHeading}
@@ -2476,10 +2785,9 @@ const App: React.FC = () => {
                             onClick={() => setShowHintPanel(true)}
                             disabled={
                               remainingWords.length === 0 ||
-                              activeBoardScore < 10 ||
                               (isDailyMode && dailyProgress.completed)
                             }
-                            className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 transition-colors whitespace-nowrap"
+                            className="ek-tap inline-flex items-center gap-1.5 px-1 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 transition-colors whitespace-nowrap"
                           >
                             <Lightbulb className="w-3.5 h-3.5" />
                             <span>Hints</span>
@@ -2489,7 +2797,7 @@ const App: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setShowMeaningClues((v) => !v)}
-                              className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
+                              className="ek-tap inline-flex items-center gap-1.5 px-1 text-xs text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
                             >
                               {showMeaningClues ? (
                                 <EyeOff className="w-3.5 h-3.5" />
@@ -2517,15 +2825,25 @@ const App: React.FC = () => {
                               className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-800/60 text-sm"
                             >
                               {isFound ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openMeaningForWord(pw.word)}
-                                  className="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 text-base text-left transition-colors"
-                                  title="Describe word meaning"
-                                >
-                                  <span>{pw.word}</span>
-                                  <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                                </button>
+                                <span className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => findWordOnGrid(pw.word)}
+                                    className="ek-tap inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 text-base text-left transition-colors"
+                                    title="Show this word on the crossword"
+                                  >
+                                    <span>{pw.word}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openMeaningForWord(pw.word)}
+                                    aria-label={`Meaning of ${pw.word}`}
+                                    title="Describe word meaning"
+                                    className="ek-tap inline-flex items-center justify-center rounded-lg px-1.5"
+                                  >
+                                    <BookOpen className="w-4 h-4 text-sky-400 shrink-0" />
+                                  </button>
+                                </span>
                               ) : (
                                 <span className="text-slate-500 tracking-wider text-xs tabular-nums">
                                   {tokens.map(() => "▢").join(" ")}{" "}
@@ -2579,7 +2897,7 @@ const App: React.FC = () => {
               </section>
 
               {/* Right Column: Active Guess + Word Wheel OR Daily Challenge Complete Summary */}
-              <section className="lg:w-[420px] shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl p-5 sm:p-6 gap-5">
+              <section className="ek-play-wheel shrink-0 flex flex-col items-center justify-center bg-[#12151C] border border-slate-800/80 rounded-2xl">
                 {isDailyMode && dailyProgress.completed ? (
                   <div className="w-full flex flex-col gap-4 text-center">
                     <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -2722,7 +3040,7 @@ const App: React.FC = () => {
                 ) : (
                   <>
                     <div
-                      className={`w-full min-h-[60px] flex flex-col items-center justify-center rounded-xl px-4 py-2 border transition-colors ${
+                      className={`ek-wordbox w-full min-h-[44px] sm:min-h-[60px] flex flex-col items-center justify-center rounded-xl px-4 py-1.5 sm:py-2 border transition-colors ${
                         shakeGuess ? "animate-shake" : ""
                       } ${
                         currentGuess
@@ -2823,7 +3141,7 @@ const App: React.FC = () => {
 
             <FooterLeftContent
               levelId={state.level}
-              totalLevels={TOTAL_LEVELS}
+              totalLevels={getTotalLevels(state.language)}
               score={activeBoardScore}
               language={state.language}
               ui={ui}
@@ -2831,7 +3149,6 @@ const App: React.FC = () => {
               dailyLabel={isDailyMode ? `Daily · UTC ${dailyDateKey}` : undefined}
               button={() => setShowHintPanel(true)}
               buttonDisabled={
-                activeBoardScore < 10 ||
                 remainingWords.length === 0 ||
                 (isDailyMode && dailyProgress.completed)
               }
@@ -2895,6 +3212,49 @@ const App: React.FC = () => {
         onClose={() => setShowHowToPlay(false)}
       />
 
+      <AnimatePresence>
+        {hintNotice && (
+          <motion.div
+            key={hintNotice.big + hintNotice.kind}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 30, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            className="ek-keep fixed left-1/2 -translate-x-1/2 z-50 w-[min(92vw,420px)] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-24 rounded-3xl bg-white text-slate-900 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)] border border-[#F1E1CF] p-4 flex items-start gap-3"
+          >
+            <span className="w-12 h-12 rounded-2xl bg-[#FFF1C9] grid place-items-center shrink-0">
+              <Emoji e={hintNotice.kind === "clue" ? "💡" : hintNotice.kind === "letter" ? "🔤" : "✨"} size={30} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9560F]">
+                {hintNotice.kind === "clue" ? "Meaning clue" : hintNotice.kind === "letter" ? "Letter revealed" : "Word solved"}
+              </p>
+              <p className="text-2xl font-extrabold leading-tight mt-0.5 break-words">{hintNotice.big}</p>
+              {hintNotice.detail && <p className="text-sm font-semibold text-slate-500">{hintNotice.detail}</p>}
+              <p className="text-sm text-slate-600 mt-1">{hintNotice.note}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHintNotice(null)}
+              className="ek-tap shrink-0 rounded-full px-3 py-2 bg-slate-100 font-bold text-sm text-slate-700"
+            >
+              Got it
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <UpgradeSheet
+        feature={upgradeFeature}
+        onClose={() => setUpgradeFeature(null)}
+        onSeePlans={() => {
+          setUpgradeFeature(null);
+          navigateTo("plans");
+        }}
+      />
+
       <HintPanel
         open={showHintPanel}
         score={activeBoardScore}
@@ -2916,7 +3276,7 @@ const App: React.FC = () => {
       <ShareAchievementModal
         achievement={shareTarget}
         playerName={
-          cloudProfile?.displayName || authUser?.displayName || "EkOnKar Player"
+          cloudProfile?.displayName || authUser?.displayName || `${BRAND.name} player`
         }
         playerHandle={cloudProfile?.handle || "polyglot"}
         activeLanguage={state.language}

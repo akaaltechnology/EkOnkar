@@ -6,6 +6,7 @@
 import { LANGUAGE_PACKS } from "../puzzles";
 import { LanguageCode, Puzzle, WordMeaningDetail } from "../types";
 import { normalizeWord, splitGraphemes } from "./gurmukhi";
+import { playClip } from "./voiceClips";
 
 const SPEECH_LOCALE_MAP: Record<LanguageCode, string> = {
   pa: "pa-IN",
@@ -19,6 +20,7 @@ const SPEECH_LOCALE_MAP: Record<LanguageCode, string> = {
   ru: "ru-RU",
   ja: "ja-JP",
   ko: "ko-KR",
+  zh: "zh-CN",
 };
 
 const POS_EXPANDED: Record<string, string> = {
@@ -68,6 +70,8 @@ export function buildScriptNotes(
       ? "Kana morae"
       : lang === "ko"
       ? "Hangul syllable blocks"
+      : lang === "zh"
+      ? "Chinese characters (Hanzi)"
       : "letters"
   }: ${graphemes.join(" · ")}.`;
 }
@@ -218,6 +222,13 @@ export function getAllLexiconWords(): LexiconItem[] {
 }
 
 export function speakWord(word: string, lang: LanguageCode): boolean {
+  if (typeof window === "undefined") return false;
+  // A recorded family voice wins over the device's built-in voice.
+  if (playClip(word, lang, () => speakWithDevice(word, lang))) return true;
+  return speakWithDevice(word, lang);
+}
+
+function speakWithDevice(word: string, lang: LanguageCode): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     return false;
   }

@@ -16,11 +16,16 @@ export type LanguageCode =
   | "pt"
   | "ru"
   | "ja"
-  | "ko";
+  | "ko"
+  | "zh";
 
 export type AppView =
   | "play"
+  | "kids"
   | "review"
+  | "profile"
+  | "courses"
+  | "languages"
   | "dashboard"
   | "dictionary"
   | "planner"
@@ -46,12 +51,15 @@ export interface PuzzleWord {
   translit: string;
   meaningEn: string;
   pos?: string;
+  /** Picture shown with the meaning (emoji). */
+  emoji?: string;
 }
 
 export interface BonusWord {
   word: string;
   translit: string;
   meaningEn: string;
+  emoji?: string;
 }
 
 export interface Puzzle {
@@ -308,12 +316,12 @@ export interface SubscriptionPlanDef {
   tagline: string;
   highlights: string[];
   limits: {
-    languages: string;
-    hintAccess: string;
-    vocabularyBank: string;
-    tasksAndNotes: string;
-    calendarSync: string;
-    analyticsExport: string;
+    levels: string;
+    kids: string;
+    courses: string;
+    players: string;
+    daily: string;
+    progress: string;
   };
 }
 
