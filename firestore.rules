@@ -574,5 +574,89 @@ service cloud.firestore {
         && existing().uid == request.auth.uid
         && existing().completed == false;
     }
+
+    // ===================== Admin portal =====================
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwnerAdmin() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    function isOptString(v, maxLen) {
+      return v == null || (v is string && v.size() <= maxLen);
+    }
+
+    // Who can use the admin portal. Written only by server functions or the Firebase console.
+    match /admins/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if false;
+    }
+
+    // Subscriptions database: one record per account, written only by server functions.
+    match /subscriptions/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if false;
+      match /history/{entryId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+
+    match /adminLog/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && incoming().by == request.auth.uid
+        && incoming().action is string && incoming().action.size() <= 60
+        && incoming().at == request.time;
+      allow update, delete: if false;
+    }
+
+    // Public app settings (payment providers and test/live mode). Holds no secrets.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isOwnerAdmin()
+        && docId in ['payments', 'app']
+        && incoming().keys().size() <= 20
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (docId != 'payments' || incoming().mode in ['test', 'live']);
+    }
+
+    // Words and pictures added from the admin portal. The app reads the live ones.
+    match /contentWords/{wordId} {
+      function isValidWord(d) {
+        return isValidLang(d.lang)
+          && d.word is string && d.word.size() >= 1 && d.word.size() <= 40
+          && isOptString(d.translit, 80)
+          && isOptString(d.meaningEn, 160)
+          && isOptString(d.category, 40)
+          && isOptString(d.emoji, 16)
+          && isOptString(d.image, 250000)
+          && d.status in ['draft', 'live']
+          && d.updatedBy == request.auth.uid
+          && d.updatedAt == request.time;
+      }
+      allow read: if resource.data.status == 'live' || isAdmin();
+      allow create, update: if isAdmin() && isValidId(wordId) && isValidWord(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // "What's new" messages shown in the app.
+    match /announcements/{noteId} {
+      allow read: if resource.data.live == true || isAdmin();
+      allow create, update: if isAdmin() && isValidId(noteId)
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 80
+        && incoming().body is string && incoming().body.size() <= 600
+        && incoming().audience in ['all', 'free', 'paid']
+        && incoming().live is bool
+        && isOptString(incoming().link, 300)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
   }
 }

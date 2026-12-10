@@ -25,7 +25,11 @@ const MEMBERS_KEY = "ekonkar_family_v1";
 const ACTIVE_KEY = "ekonkar_active_profile_v1";
 /** Keys shared by the whole device, never per-profile. */
 const PIN_KEY = "ekonkar_parent_pin_v1";
-const GLOBAL_KEYS = new Set([MEMBERS_KEY, ACTIVE_KEY, PIN_KEY, "ekonkar_device_theme_v1"]);
+const GLOBAL_KEYS = new Set([
+  MEMBERS_KEY, ACTIVE_KEY, PIN_KEY, "ekonkar_device_theme_v1",
+  // Downloaded app settings and content, the same for every profile
+  "glyphi_payments_config_v1", "glyphi_live_content_v1",
+]);
 
 let installed = false;
 let activeId = "main";

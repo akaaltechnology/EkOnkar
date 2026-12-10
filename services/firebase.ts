@@ -60,7 +60,7 @@ import {
   VocabularyRecord,
 } from "../types";
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 const databaseId = (firebaseConfig as { firestoreDatabaseId?: string })
   .firestoreDatabaseId;
 export const db = databaseId

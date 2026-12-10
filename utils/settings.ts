@@ -10,6 +10,20 @@ export type Density = "comfortable" | "compact";
 export type GameLayout = "auto" | "side" | "stacked";
 export type Hand = "right" | "left";
 export type GameSize = "small" | "medium" | "large";
+export type Accent = "saffron" | "ocean" | "royal" | "rose" | "forest" | "sunset" | "gold";
+export type Look = "glass" | "solid";
+export type Motion = "on" | "off";
+
+/** Colour themes shown in Settings: [id, name, main colour, second colour]. */
+export const ACCENTS: { id: Accent; name: string; a: string; b: string }[] = [
+  { id: "saffron", name: "Saffron", a: "#FF7A2F", b: "#7C4DFF" },
+  { id: "ocean", name: "Ocean", a: "#0EA5E9", b: "#14B8A6" },
+  { id: "royal", name: "Royal", a: "#8B5CF6", b: "#EC4899" },
+  { id: "rose", name: "Rose", a: "#F43F5E", b: "#A855F7" },
+  { id: "forest", name: "Forest", a: "#10B981", b: "#3B82F6" },
+  { id: "sunset", name: "Sunset", a: "#F97316", b: "#EC4899" },
+  { id: "gold", name: "Gold", a: "#D9A106", b: "#6366F1" },
+];
 
 const THEME_KEY = "ekonkar_device_theme_v1";
 const TEXT_KEY = "ekonkar_text_size_v1";
@@ -17,6 +31,9 @@ const DENSITY_KEY = "ekonkar_density_v1";
 const LAYOUT_KEY = "ekonkar_game_layout_v1";
 const HAND_KEY = "ekonkar_hand_v1";
 const GAME_SIZE_KEY = "ekonkar_game_size_v1";
+const ACCENT_KEY = "glyphi_accent_v1";
+const LOOK_KEY = "glyphi_look_v1";
+const MOTION_KEY = "glyphi_motion_v1";
 
 function read<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -44,6 +61,13 @@ export const setDensity = (v: Density) => write(DENSITY_KEY, v);
 export const setGameLayout = (v: GameLayout) => write(LAYOUT_KEY, v);
 export const setHand = (v: Hand) => write(HAND_KEY, v);
 export const setGameSize = (v: GameSize) => write(GAME_SIZE_KEY, v);
+export const getAccent = () =>
+  read<Accent>(ACCENT_KEY, ["saffron", "ocean", "royal", "rose", "forest", "sunset", "gold"], "saffron");
+export const getLook = () => read<Look>(LOOK_KEY, ["glass", "solid"], "glass");
+export const getMotion = () => read<Motion>(MOTION_KEY, ["on", "off"], "on");
+export const setAccent = (v: Accent) => write(ACCENT_KEY, v);
+export const setLook = (v: Look) => write(LOOK_KEY, v);
+export const setMotion = (v: Motion) => write(MOTION_KEY, v);
 
 export function getThemeChoice(): ThemeChoice {
   try {
@@ -81,6 +105,10 @@ export function applyDisplaySettings(): void {
   const size = getGameSize();
   root.classList.toggle("ek-game-small", size === "small");
   root.classList.toggle("ek-game-large", size === "large");
+  const accent = getAccent();
+  ACCENTS.forEach((a) => root.classList.toggle(`ek-accent-${a.id}`, a.id === accent));
+  root.classList.toggle("ek-glass-ui", getLook() === "glass");
+  root.classList.toggle("ek-motion-off", getMotion() === "off");
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", light ? "#FFF7EE" : "#0F0C24");
 }
@@ -101,7 +129,7 @@ export function setTextSize(size: TextSize): void {
 /** Puts every display and layout setting back to its default. */
 export function resetLayoutSettings(): void {
   try {
-    [TEXT_KEY, DENSITY_KEY, LAYOUT_KEY, HAND_KEY, GAME_SIZE_KEY].forEach((k) => localStorage.removeItem(k));
+    [TEXT_KEY, DENSITY_KEY, LAYOUT_KEY, HAND_KEY, GAME_SIZE_KEY, ACCENT_KEY, LOOK_KEY, MOTION_KEY].forEach((k) => localStorage.removeItem(k));
   } catch {
     // ignore
   }

@@ -10,9 +10,10 @@ import {
   SCHOOL_PLAN,
   SUBSCRIPTION_PLANS,
   formatPrice,
-  getCheckoutUrl,
   yearlySavingsPct,
 } from "../data/subscriptionPlans";
+import CheckoutDialog from "./CheckoutDialog";
+import { usePaymentsConfig, anyCheckout } from "../utils/paymentsConfig";
 import {
   SubscriptionPlanDef,
   SubscriptionStatus,
@@ -51,15 +52,11 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
     SUBSCRIPTION_PLANS.find((p) => p.id === currentTier) ||
     SUBSCRIPTION_PLANS[0];
 
+  const payCfg = usePaymentsConfig();
+
+  /** Free, or preview mode with no way to pay set up: switch the plan directly. */
   const handleConfirmSwitch = async () => {
     if (!confirmPlan) return;
-    const checkoutUrl = getCheckoutUrl(confirmPlan, cycle, userId, userEmail);
-    if (checkoutUrl) {
-      // Real payment: hand off to the hosted checkout. The plan is switched on
-      // by the payment webhook (see README), not by the browser.
-      window.location.href = checkoutUrl;
-      return;
-    }
     setPendingTier(confirmPlan.id);
     try {
       await onSelectPlan(confirmPlan.id, "active");
@@ -71,6 +68,11 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
 
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-6 space-y-8">
+      {payCfg.mode === "test" && anyCheckout(payCfg) && (
+        <div className="ek-warn rounded-xl border px-4 py-3 text-sm">
+          <b>Test mode is on.</b> Checkout uses Stripe test cards and the PayPal sandbox; no real money is taken.
+        </div>
+      )}
       {/* Header & Billing Cadence Preview */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -330,47 +332,21 @@ const SubscriptionPlansView: React.FC<SubscriptionPlansViewProps> = ({
         </table>
       </section>
 
-      {/* Confirmation Dialog */}
       {confirmPlan && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-          onClick={() => setConfirmPlan(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-            className="bg-[#12151C] border border-slate-700/80 rounded-2xl max-w-[440px] w-full p-6 space-y-4 shadow-2xl"
-          >
-            <h3 className="text-lg font-semibold text-white">
-              Confirm Plan Selection: {confirmPlan.name}
-            </h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              {confirmPlan.monthlyUsd === 0
-                ? "Switch back to Free. You keep the daily puzzle, streaks, review and your local progress."
-                : getCheckoutUrl(confirmPlan, cycle, userId, userEmail)
-                ? `You'll go to secure checkout for ${confirmPlan.name} at ${formatPrice(confirmPlan, cycle)} ${cycle === "monthly" ? "per month" : "per year"}. Cancel anytime.`
-                : `Activate ${confirmPlan.name} at ${formatPrice(confirmPlan, cycle)} ${cycle === "monthly" ? "per month" : "per year"} (preview mode — checkout isn't connected yet, so no card is charged).`}
-            </p>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmPlan(null)}
-                className="px-4 py-2 rounded-lg bg-[#1A1E29] hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={pendingTier === confirmPlan.id}
-                onClick={handleConfirmSwitch}
-                className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-semibold transition-colors disabled:opacity-50"
-              >
-                {pendingTier === confirmPlan.id ? "Updating..." : "Confirm Plan"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <CheckoutDialog
+          plan={confirmPlan}
+          cycle={cycle}
+          userId={userId}
+          userEmail={userEmail}
+          isSignedIn={isSignedIn}
+          busy={pendingTier === confirmPlan.id}
+          onClose={() => setConfirmPlan(null)}
+          onSignIn={() => {
+            setConfirmPlan(null);
+            onOpenAccount();
+          }}
+          onActivateWithoutPayment={handleConfirmSwitch}
+        />
       )}
     </div>
   );

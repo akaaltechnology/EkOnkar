@@ -16,6 +16,7 @@ import { LanguageCode } from "../types";
 import { LANGUAGE_PACKS } from "../puzzles";
 import { getAlphabet } from "../data/alphabets";
 import { getWordBank } from "../data/wordBanks";
+import { useLiveContent } from "../utils/liveContent";
 import { speakWord } from "../utils/wordMeanings";
 import { emojiKey, fluentEmojiUrl } from "../utils/fluentEmoji";
 import { PICTURE_NAMES } from "../utils/pictureNames";
@@ -46,7 +47,18 @@ interface Item {
   translit: string;
   meaningEn: string;
   emoji: string;
+  /** Picture uploaded in the admin portal (data URL); shown instead of the emoji. */
+  image?: string | null;
 }
+
+/** The item's picture: an uploaded image, or the emoji artwork. */
+const Pic: React.FC<{ item: Item; size: number }> = ({ item, size }) =>
+  item.image ? (
+    <img src={item.image} alt="" aria-hidden="true" draggable={false} width={size} height={size}
+      style={{ width: size, height: size, objectFit: "contain" }} />
+  ) : (
+    <Emoji e={item.emoji} size={size} />
+  );
 
 interface Round {
   kind: "pic2word" | "word2pic";
@@ -116,6 +128,8 @@ interface Props {
 const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChange, premium = true, onUpgrade }) => {
   const pack = LANGUAGE_PACKS[lang];
 
+  const live = useLiveContent();
+  const liveWords = useMemo(() => live.words.filter((w) => w.lang === lang), [live.words, lang]);
   const items = useMemo<Item[]>(() => {
     const seen = new Set<string>();
     const fromAbc = getAlphabet(lang)
@@ -125,15 +139,23 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
     const fromBank = getWordBank(lang)
       .filter((w) => w.emoji)
       .map((w) => ({ word: w.word, translit: w.translit || w.word, meaningEn: w.meaningEn || "", emoji: w.emoji! }));
-    return [...fromAbc, ...fromBank].filter((w) => {
+    // Words and pictures published from the admin portal come first.
+    const fromAdmin: Item[] = liveWords
+      .filter((w) => w.image || w.emoji)
+      .map((w) => ({ word: w.word, translit: w.translit || w.word, meaningEn: w.meaningEn || "", emoji: w.emoji || w.id, image: w.image }));
+    fromAdmin.forEach((w) => {
+      seen.add(w.word);
+      seen.add(w.emoji);
+    });
+    return [...fromAdmin, ...[...fromAbc, ...fromBank].filter((w) => {
       // Only words with a proper picture, and no duplicate pictures or words.
       if (!fluentEmojiUrl(w.emoji) || seen.has(w.emoji) || seen.has(w.word)) return false;
       if (!pictureMatches(w.emoji, w.meaningEn, lang === "en" ? w.word : undefined)) return false;
       seen.add(w.emoji);
       seen.add(w.word);
       return true;
-    });
-  }, [lang]);
+    })];
+  }, [lang, liveWords]);
 
   const [phase, setPhase] = useState<Phase>("menu");
   const [mode, setMode] = useState<Mode>("pic2word");
@@ -434,7 +456,7 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                 }`}
                 aria-label={`Hear ${r.item.word}`}
               >
-                <Emoji e={r.item.emoji} size={40} />
+                <Pic item={r.item} size={40} />
                 <span className="font-extrabold text-slate-800 text-sm leading-tight text-center">{r.item.word}</span>
                 {lang !== "en" && <span className="text-[11px] font-semibold text-slate-500">{r.item.meaningEn}</span>}
               </button>
@@ -562,7 +584,7 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                 animate={{ scale: 1, rotate: 0, y: [0, -8, 0] }}
                 transition={{ scale: { type: "spring", stiffness: 300, damping: 14 }, y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" } }}
               >
-                <Emoji e={round.answer.emoji} size={150} />
+                <Pic item={round.answer} size={150} />
               </motion.span>
               <span className="absolute bottom-3 w-28 h-4 rounded-full bg-black/10 blur-md" aria-hidden="true" />
             </button>
@@ -607,7 +629,7 @@ const PictureQuest: React.FC<Props> = ({ lang, playSfx, onCorrect, onPlayingChan
                   aria-label={round.kind === "word2pic" ? `Picture of ${o.meaningEn || o.word}` : o.word}
                 >
                   {round.kind === "word2pic" ? (
-                    <Emoji e={o.emoji} size={76} />
+                    <Pic item={o} size={76} />
                   ) : (
                     <>
                       {o.word}

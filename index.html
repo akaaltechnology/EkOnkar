@@ -3,9 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
-    <meta name="theme-color" content="#FF7A2F" />
+    <link rel="icon" href="./brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png" />
+    <meta name="theme-color" content="#1B1640" />
+    <meta property="og:title" content="__APP_NAME__ — the family word puzzle" />
+    <meta property="og:description" content="A daily Punjabi word puzzle for the whole family, plus 11 more languages." />
+    <meta property="og:image" content="./brand/social-share-1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>__APP_NAME__ — ਅੱਖਰ ਚੱਕਰ · Multilingual Word Puzzles</title>
@@ -55,6 +60,7 @@
     <link rel="stylesheet" href="/index.css" />
   </head>
   <body class="bg-[#0B0D11] text-slate-100 min-h-screen">
+    <div class="ek-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

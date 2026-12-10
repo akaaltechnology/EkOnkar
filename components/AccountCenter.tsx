@@ -19,6 +19,16 @@ import {
   switchProfile,
 } from "../utils/familyProfiles";
 import {
+  ACCENTS,
+  Accent,
+  Look,
+  Motion,
+  getAccent,
+  getLook,
+  getMotion,
+  setAccent,
+  setLook,
+  setMotion,
   Density,
   GameLayout,
   GameSize,
@@ -87,8 +97,8 @@ const AccountCenter: React.FC<AccountCenterProps> = (props) => {
   const { tab, onTab } = props;
   return (
     <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">
-      <div className="grid md:grid-cols-[230px_1fr] gap-6">
-        <nav aria-label="Account sections" className="md:sticky md:top-20 self-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[230px_minmax(0,1fr)] gap-6">
+        <nav aria-label="Account sections" className="md:sticky md:top-20 self-start min-w-0">
           <div className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
             {TABS.map((t) => (
               <button
@@ -417,6 +427,9 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
   const [gameSize, setGameSizeState] = useState<GameSize>(getGameSize());
   const [density, setDensityState] = useState<Density>(getDensity());
   const [hand, setHandState] = useState<Hand>(getHand());
+  const [accent, setAccentState] = useState<Accent>(getAccent());
+  const [look, setLookState] = useState<Look>(getLook());
+  const [motion, setMotionState] = useState<Motion>(getMotion());
   const [notif, setNotif] = useState<string>(
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
@@ -436,6 +449,64 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
               { id: "system", label: "📱 Auto" },
               { id: "light", label: "☀️ Light" },
               { id: "dark", label: "🌙 Dark" },
+            ]}
+          />
+        </Row>
+        <Row title="Colour theme" desc="Pick the colours for buttons, highlights and the background glow.">
+          <div role="radiogroup" aria-label="Colour theme" className="flex flex-wrap gap-2">
+            {ACCENTS.map((c) => {
+              const on = accent === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setAccentState(c.id);
+                    setAccent(c.id);
+                  }}
+                  className={`ek-tap flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl border text-xs font-semibold ${
+                    on ? "border-white/60 text-white" : "border-transparent text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <span
+                    className="w-9 h-9 rounded-full grid place-items-center shadow-md"
+                    style={{ background: `linear-gradient(135deg, ${c.a} 0%, ${c.a} 50%, ${c.b} 50%, ${c.b} 100%)` }}
+                  >
+                    {on && <span className="text-white text-base font-bold drop-shadow">✓</span>}
+                  </span>
+                  {c.name}
+                </button>
+              );
+            })}
+          </div>
+        </Row>
+        <Row title="Look" desc="Glass gives frosted cards over a softly moving colour glow. Solid is plainer and saves battery.">
+          <Segmented
+            label="Look"
+            value={look}
+            onChange={(v) => {
+              setLookState(v);
+              setLook(v);
+            }}
+            options={[
+              { id: "glass", label: "🫧 Glass" },
+              { id: "solid", label: "▭ Solid" },
+            ]}
+          />
+        </Row>
+        <Row title="Motion effects" desc="Moving background and gentle card animations. Turn off if motion bothers you.">
+          <Segmented
+            label="Motion effects"
+            value={motion}
+            onChange={(v) => {
+              setMotionState(v);
+              setMotion(v);
+            }}
+            options={[
+              { id: "on", label: "✨ On" },
+              { id: "off", label: "Off" },
             ]}
           />
         </Row>
@@ -523,6 +594,9 @@ const SettingsPanel: React.FC<AccountCenterProps> = ({
               setGameSizeState(getGameSize());
               setDensityState(getDensity());
               setHandState(getHand());
+              setAccentState(getAccent());
+              setLookState(getLook());
+              setMotionState(getMotion());
             }}
             className="ek-tap px-4 py-2 rounded-xl text-sm font-semibold bg-[#171B24] border border-slate-700 text-slate-200 hover:text-white"
           >

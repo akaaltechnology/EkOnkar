@@ -72,7 +72,8 @@ import FooterLeftContent from "./components/FooterLeftContent";
 import { DesktopNav, MobileTabBar } from "./components/AppNav";
 import Emoji from "./components/Emoji";
 import UpgradeSheet from "./components/UpgradeSheet";
-import { Feature, hasPremium, maxLevel, maxProfiles } from "./utils/entitlements";
+import { Feature, hasPremium,
+  isPaid, maxLevel, maxProfiles } from "./utils/entitlements";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AchievementDef,
@@ -133,6 +134,8 @@ import { addReviewItem, loadReviewDeck, saveReviewDeck, ReviewItem } from "./uti
 import ReviewView from "./components/ReviewView";
 import StreakBadge from "./components/StreakBadge";
 import { BRAND } from "./config/brand";
+import { usePaymentsConfig } from "./utils/paymentsConfig";
+import WhatsNew from "./components/WhatsNew";
 
 
 function safeReadJson<T>(key: string, fallback: T): T {
@@ -177,6 +180,8 @@ function getSavedScore(lang: LanguageCode): number {
 }
 
 const App: React.FC = () => {
+  // Re-render when payment settings change in the admin portal (switches the Free limits on/off).
+  usePaymentsConfig();
   const initialLang = getSavedLanguage();
   const initialPack = LANGUAGE_PACKS[initialLang];
   const initialLevel = Math.min(getLevelProgress(initialLang).current, getTotalLevels(initialLang));
@@ -2245,10 +2250,11 @@ const App: React.FC = () => {
             onClick={() => setActiveView("play")}
             className="flex items-center gap-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
           >
-            <span className="ek-brand-icon w-9 h-9 rounded-xl grid place-items-center shrink-0">
-              <Emoji e="🎡" size={24} />
+            <span className="w-9 h-9 grid place-items-center shrink-0" aria-hidden="true">
+              <img src="./brand/symbol-on-dark.svg" alt="" className="ek-logo-dark w-8 h-8 object-contain" />
+              <img src="./brand/symbol-on-light.svg" alt="" className="ek-logo-light w-8 h-8 object-contain" />
             </span>
-            <span className="ek-brand-name truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{ui.appName}</span>
+            <span className="ek-brand-name truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{BRAND.name}</span>
           </button>
 
           <DesktopNav activeView={activeView} onNavigate={navigateTo} />
@@ -2298,6 +2304,8 @@ const App: React.FC = () => {
           </div>
         </div>
       </header>
+
+      <WhatsNew paid={isPaid(effectiveSubTier)} />
 
       <MobileTabBar activeView={activeView} onNavigate={navigateTo} onOpenDisplay={() => openAccountTab("settings")} />
 

@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@source "./";
+
+@theme {
+  --font-sans: "Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand: #FF7A2F;
+  --color-brand-soft: #FFAA70;
+  --color-indigo-night: #1B1640;
+  --color-sun: #FFC83D;
+}
+
+html, body { margin: 0; background: #120F2E; color: #EEEAFE; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 0% -10%, rgba(124, 77, 255, 0.35), transparent 62%),
+    radial-gradient(800px 480px at 105% 0%, rgba(255, 122, 47, 0.2), transparent 58%);
+}
+.adm-aurora { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.adm-aurora i { position: absolute; width: 40vmax; height: 40vmax; border-radius: 50%; filter: blur(80px); opacity: 0.25; }
+.adm-aurora i:nth-child(1) { background: #FF7A2F; left: -10vmax; top: -12vmax; animation: adm-a 30s ease-in-out infinite alternate; }
+.adm-aurora i:nth-child(2) { background: #7C4DFF; right: -12vmax; bottom: -16vmax; animation: adm-b 36s ease-in-out infinite alternate; }
+@keyframes adm-a { to { transform: translate(14vw, 10vh) scale(1.1); } }
+@keyframes adm-b { to { transform: translate(-12vw, -12vh) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .adm-aurora i { animation: none; } }
+
+.adm-glass {
+  background: rgba(38, 31, 88, 0.5);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 40px -24px rgba(0, 0, 0, 0.7);
+}
+.adm-input {
+  width: 100%; border-radius: 0.75rem; padding: 0.6rem 0.8rem; font-size: 0.875rem;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; outline: none;
+}
+.adm-input:focus { border-color: #FF7A2F; box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.25); }
+.adm-input::placeholder { color: #8F88BD; }
+select.adm-input option { background: #1B1640; }
+.adm-table th { font-weight: 600; color: #ADA5D6; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.adm-table tr { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.adm-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+.adm-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.adm-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 8px; }
+:focus-visible { outline: 2px solid #FFAA70; outline-offset: 2px; }

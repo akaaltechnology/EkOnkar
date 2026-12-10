@@ -10,11 +10,12 @@
  *            lesson, the final test and certificates. Parent + 1 child.
  * Family   – everything in Premium for the parent plus up to 5 children (6 players).
  *
- * Until payments are switched on (any VITE_CHECKOUT_* link is set), everything is unlocked,
+ * Until a way to pay is set up (admin portal > Payments, or a VITE_CHECKOUT_* link), everything is unlocked,
  * so previews and family testing are never blocked.
  */
 
 import { SubscriptionTier } from "../types";
+import { anyCheckout } from "./paymentsConfig";
 
 export const FREE_LEVELS = 30;
 export const FREE_COURSE_LESSONS = 1;
@@ -28,13 +29,7 @@ export type Feature =
   | "profiles";
 
 export function paymentsLive(): boolean {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
-  return Boolean(
-    env.VITE_CHECKOUT_PREMIUM_MONTHLY ||
-      env.VITE_CHECKOUT_PREMIUM_YEARLY ||
-      env.VITE_CHECKOUT_FAMILY_MONTHLY ||
-      env.VITE_CHECKOUT_FAMILY_YEARLY
-  );
+  return anyCheckout();
 }
 
 export function isPaid(tier: SubscriptionTier | undefined | null): boolean {
