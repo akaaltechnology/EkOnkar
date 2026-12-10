@@ -23,7 +23,7 @@ function brandName(name: string): Plugin {
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
-    const appName = env.VITE_APP_NAME || 'Word Wheel';
+    const appName = env.VITE_APP_NAME || 'Glyphi';
     return {
       server: {
         port: 3000,

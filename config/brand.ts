@@ -14,7 +14,7 @@ const env = (import.meta as unknown as { env?: Record<string, string | undefined
 
 export const BRAND = {
   /** Product name shown in share messages, certificates and help. */
-  name: env.VITE_APP_NAME || "Word Wheel",
+  name: env.VITE_APP_NAME || "Glyphi",
   company: "Akaal Technology",
   location: "Abbotsford, British Columbia, Canada",
   /** Support phone. Replace with the app's own number when ready. */
