@@ -553,3 +553,55 @@ html:not(.light) .ek-solid-panel { background-color: #221C52 !important; -webkit
 /* Test-mode and caution notes, readable in both themes */
 .ek-warn { background: rgba(255, 200, 61, 0.12); border-color: rgba(255, 200, 61, 0.45); color: #FFE7A8; }
 html.light .ek-warn { background: #FFF6D6; border-color: #F5C842; color: #6B4A00; }
+
+/* =========================================================
+   Pop-ups stay solid in the Glass look: menus, dialogs, sheets and
+   anything floating over the page must not let the page show through.
+   ========================================================= */
+html :is(
+  [class~="absolute"], [class~="fixed"], [role="dialog"], [role="menu"], [role="listbox"], [role="alertdialog"],
+  [class~="fixed"] *, [role="dialog"] *, [role="menu"] *, [role="alertdialog"] *
+):is(
+  [class~="bg-[#0E1117]"], [class~="bg-[#11141B]"], [class~="bg-[#12151C]"], [class~="bg-[#14171F]"],
+  [class~="bg-[#161922]"], [class~="bg-[#161A23]"], [class~="bg-[#161B26]"], [class~="bg-[#0F1218]"], [class~="bg-[#0F1218]/90"]
+):not(.ek-keep *) {
+  background-color: #221C52 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: rgba(196, 182, 255, 0.22);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+}
+html.light :is(
+  [class~="absolute"], [class~="fixed"], [role="dialog"], [role="menu"], [role="listbox"], [role="alertdialog"],
+  [class~="fixed"] *, [role="dialog"] *, [role="menu"] *, [role="alertdialog"] *
+):is(
+  [class~="bg-[#0E1117]"], [class~="bg-[#11141B]"], [class~="bg-[#12151C]"], [class~="bg-[#14171F]"],
+  [class~="bg-[#161922]"], [class~="bg-[#161A23]"], [class~="bg-[#161B26]"], [class~="bg-[#0F1218]"], [class~="bg-[#0F1218]/90"]
+):not(.ek-keep *) {
+  background-color: #FFFFFF !important;
+  border-color: rgba(74, 44, 20, 0.12);
+  box-shadow: 0 24px 60px -20px rgba(74, 44, 20, 0.35);
+}
+/* Rows inside a solid pop-up: plain, readable tints instead of glass */
+html.ek-glass-ui:not(.light) :is([class~="fixed"], [class~="absolute"], [role="dialog"], [role="menu"]) :is([class~="bg-[#171A21]"],[class~="bg-[#171B24]"],[class~="bg-[#1A1E29]"],[class~="bg-[#1E222D]"],[class~="bg-[#1E232F]"],[class~="bg-[#202634]"],[class~="bg-[#222836]"]):not(.ek-keep *) {
+  background-color: #2E2766 !important;
+}
+/* Dim the page behind dialogs a little more so the pop-up stands out */
+html.ek-glass-ui [class~="fixed"][class~="inset-0"]:is([class*="bg-black/"]) {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Glyphi logo in the header: the app-icon tile plus the outlined wordmark */
+.ek-logo-tile {
+  display: block; width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; overflow: hidden;
+  box-shadow: 0 6px 16px -6px rgb(255 122 47 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+}
+.ek-logo-tile img { display: block; width: 100%; height: 100%; }
+button:hover > .ek-logo-tile { transform: rotate(-6deg) scale(1.06); }
+.ek-wordmark { height: 1.55rem; width: auto; display: block; }
+.ek-brand-name .ek-logo-light { display: none; }
+html.light .ek-brand-name .ek-logo-light { display: block; }
+html.light .ek-brand-name .ek-logo-dark { display: none; }
+@media (max-width: 360px) { .ek-wordmark { height: 1.3rem; } .ek-logo-tile { width: 2.2rem; height: 2.2rem; } }

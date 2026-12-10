@@ -2250,11 +2250,19 @@ const App: React.FC = () => {
             onClick={() => setActiveView("play")}
             className="flex items-center gap-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
           >
-            <span className="w-9 h-9 grid place-items-center shrink-0" aria-hidden="true">
-              <img src="./brand/symbol-on-dark.svg" alt="" className="ek-logo-dark w-8 h-8 object-contain" />
-              <img src="./brand/symbol-on-light.svg" alt="" className="ek-logo-light w-8 h-8 object-contain" />
+            <span className="ek-logo-tile shrink-0" aria-hidden="true">
+              <img src="./brand/app-icon.svg" alt="" draggable={false} />
             </span>
-            <span className="ek-brand-name truncate max-w-[42vw] sm:max-w-none md:max-lg:hidden">{BRAND.name}</span>
+            <span className="ek-brand-name md:max-lg:hidden" aria-label={BRAND.name}>
+              {BRAND.name === "Glyphi" ? (
+                <>
+                  <img src="./brand/wordmark-white.svg" alt="" className="ek-logo-dark ek-wordmark" draggable={false} />
+                  <img src="./brand/wordmark-indigo.svg" alt="" className="ek-logo-light ek-wordmark" draggable={false} />
+                </>
+              ) : (
+                BRAND.name
+              )}
+            </span>
           </button>
 
           <DesktopNav activeView={activeView} onNavigate={navigateTo} />
