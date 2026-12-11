@@ -65,10 +65,24 @@ export interface AnnouncementRow {
   updatedAt: number | null;
 }
 
+export type Role = "owner" | "editor" | "recorder";
+
 export interface AdminRow {
   uid: string;
   email: string | null;
-  role: "owner" | "editor";
+  role: Role;
+}
+
+export interface VoiceRow {
+  id: string;
+  lang: string;
+  word: string;
+  start: number;
+  end: number;
+  gain: number;
+  live: boolean;
+  by: string | null;
+  at: number | null;
 }
 
 export interface LogRow {
@@ -83,7 +97,7 @@ export interface AdminUser {
   uid: string;
   email: string | null;
   name: string | null;
-  role: "owner" | "editor";
+  role: Role;
 }
 
 export interface AdminData {
@@ -102,7 +116,11 @@ export interface AdminData {
   getPayments(): Promise<PaymentsConfig>;
   savePayments(c: PaymentsConfig): Promise<void>;
   listAdmins(): Promise<AdminRow[]>;
-  setAdmin(email: string, role: "owner" | "editor" | "none"): Promise<void>;
+  setAdmin(email: string, role: Role | "none"): Promise<void>;
+  listVoice(lang: string): Promise<VoiceRow[]>;
+  getVoiceAudio(id: string): Promise<string | null>;
+  saveVoice(v: VoiceRow, audio: string | null): Promise<void>;
+  deleteVoice(id: string): Promise<void>;
   listLog(): Promise<LogRow[]>;
   log(action: string, details: Record<string, unknown>): Promise<void>;
 }

@@ -8,7 +8,7 @@
 import { EMPTY_CONFIG, normalise } from "../utils/paymentsConfig";
 import type { PaymentsConfig } from "../utils/paymentsConfig";
 import type {
-  AdminData, AdminRow, AnnouncementRow, ContentWord, HistoryRow, LogRow, Plan, Provider, SubStatus, SubscriptionRow, Tier,
+  AdminData, AdminRow, AnnouncementRow, ContentWord, HistoryRow, LogRow, Plan, Provider, SubStatus, SubscriptionRow, Tier, VoiceRow,
 } from "./types";
 import { newId } from "./types";
 
@@ -108,7 +108,10 @@ export function demoData(): AdminData {
   let admins: AdminRow[] = [
     { uid: "a1", email: "hbrar@akaaltechnology.com", role: "owner" },
     { uid: "a2", email: "editor@example.com", role: "editor" },
+    { uid: "a3", email: "daughter@example.com", role: "recorder" },
   ];
+  const voice = new Map<string, VoiceRow>();
+  const voiceAudio = new Map<string, string>();
   let log: LogRow[] = [
     { id: "l1", by: "a1", action: "savePayments", details: { mode: "test" }, at: Date.now() - DAY },
     { id: "l2", by: "a2", action: "saveWord", details: { word: "ਮੋਰ", status: "live" }, at: Date.now() - 2 * DAY },
@@ -167,6 +170,16 @@ export function demoData(): AdminData {
       admins = admins.filter((a) => a.email !== email);
       if (role !== "none") admins.push({ uid: newId(), email, role });
       add("setAdmin", { email, role });
+    },
+    listVoice: (lang) => wait([...voice.values()].filter((v) => v.lang === lang)),
+    getVoiceAudio: (id) => wait(voiceAudio.get(id) ?? null),
+    async saveVoice(v, audio) {
+      voice.set(v.id, { ...v, at: Date.now(), by: "a3" });
+      if (audio) voiceAudio.set(v.id, audio);
+    },
+    async deleteVoice(id) {
+      voice.delete(id);
+      voiceAudio.delete(id);
     },
     listLog: () => wait(log.slice(0, 100)),
     async log(action, details) {

@@ -8,12 +8,25 @@ made-up data, without signing in.
 | --- | --- |
 | Overview | Monthly revenue, paying families, plan split, how families pay, renewals this week |
 | Subscriptions | Every account and its plan. Filter by plan, status, provider, test/live, monthly/yearly, country and dates. Export to CSV. Open an account to see its history or change its plan by hand |
+| Voice studio | Record each letter and word in your own voice (or your daughter's). Silence is trimmed and the volume evened out. Approved recordings play in the app instead of the phone's robot voice |
 | Words & pictures | Add words in any of the 12 languages with an emoji or your own picture. "Live" words appear in the app straight away (Picture game), no app update needed. Import many at once from CSV |
 | What's new | Short messages shown once at the top of the app, to everyone, free players or paying families |
 | Payments (owners only) | Switch between **Test** and **Live**, turn Stripe and PayPal on or off, paste Payment Links and PayPal plan IDs |
 | Team & activity | Owners and editors, and a log of every change |
 
-Owners can do everything. Editors can manage words, pictures and messages, and change plans by hand.
+Owners can do everything. Editors can manage words, pictures, messages and voice recordings, and change plans by hand.
+**Recorders** only see the Voice studio. Their recordings wait until an owner or editor approves them
+(Voice studio > Waiting for approval).
+
+## Recording your daughter's voice
+
+1. Ask her to open the app once on her phone and sign in (Google or email), so she has an account.
+2. In the admin portal, Team & activity > Add by email: her email, role **Recorder**.
+3. On her phone she opens `/admin.html`, signs in, and lands straight in the Voice studio. She taps the big
+   orange button, says the word, taps again (it stops by itself after 3 seconds), listens, and taps **Keep it**.
+   Every word is saved as she goes, so she can do 20 or 30 a day.
+4. You open Voice studio > Waiting for approval, listen, and approve (one by one or "Approve all").
+   Approved words play in the app straight away; words without a recording still use the phone's voice.
 
 ## 1. Deploy the database rules and server functions
 

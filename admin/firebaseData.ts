@@ -6,14 +6,14 @@
  * changes go through server functions, which check the caller is an admin.
  */
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch,
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { app, auth, db } from "../services/firebase";
 import { normalise } from "../utils/paymentsConfig";
 import type { PaymentsConfig } from "../utils/paymentsConfig";
 import type {
-  AdminData, AdminRow, AnnouncementRow, ContentWord, HistoryRow, LogRow, SubStatus, SubscriptionRow, Tier,
+  AdminData, AdminRow, AnnouncementRow, ContentWord, HistoryRow, LogRow, Role, SubStatus, SubscriptionRow, Tier, VoiceRow,
 } from "./types";
 
 const ms = (v: unknown): number | null =>
@@ -119,10 +119,35 @@ export function firebaseData(): AdminData {
     },
     async listAdmins() {
       const snap = await getDocs(collection(db, "admins"));
-      return snap.docs.map((d) => ({ uid: d.id, email: d.data().email ?? null, role: d.data().role === "owner" ? "owner" : "editor" } as AdminRow));
+      return snap.docs.map((d) => ({ uid: d.id, email: d.data().email ?? null, role: roleOf(d.data().role) } as AdminRow));
     },
     async setAdmin(email, role) {
       await httpsCallable(fns(), "adminSetAdmin")({ email, role });
+    },
+    async listVoice(lang) {
+      const snap = await getDocs(query(collection(db, "voiceClipsMeta"), where("lang", "==", lang)));
+      return snap.docs.map((d) => {
+        const v = d.data();
+        return { id: d.id, lang: v.lang, word: v.word, start: v.start, end: v.end, gain: v.gain, live: !!v.live, by: v.by ?? null, at: ms(v.at) } as VoiceRow;
+      });
+    },
+    async getVoiceAudio(id) {
+      const snap = await getDoc(doc(db, "voiceClips", id));
+      return snap.exists() ? (snap.data().audio as string) : null;
+    },
+    async saveVoice(v, audio) {
+      const b = writeBatch(db);
+      b.set(doc(db, "voiceClipsMeta", v.id), {
+        lang: v.lang, word: v.word.normalize("NFC").trim(), start: v.start, end: v.end, gain: v.gain, live: v.live, by: me(), at: serverTimestamp(),
+      });
+      if (audio) b.set(doc(db, "voiceClips", v.id), { lang: v.lang, audio, by: me(), at: serverTimestamp() });
+      await b.commit();
+    },
+    async deleteVoice(id) {
+      const b = writeBatch(db);
+      b.delete(doc(db, "voiceClipsMeta", id));
+      b.delete(doc(db, "voiceClips", id));
+      await b.commit();
     },
     async listLog() {
       const snap = await getDocs(query(collection(db, "adminLog"), orderBy("at", "desc"), limit(100)));
@@ -142,8 +167,10 @@ export function firebaseData(): AdminData {
   return data;
 }
 
-export async function adminRoleFor(uid: string): Promise<"owner" | "editor" | null> {
+const roleOf = (r: unknown): Role => (r === "owner" ? "owner" : r === "recorder" ? "recorder" : "editor");
+
+export async function adminRoleFor(uid: string): Promise<Role | null> {
   const snap = await getDoc(doc(db, "admins", uid));
   if (!snap.exists()) return null;
-  return snap.data().role === "owner" ? "owner" : "editor";
+  return roleOf(snap.data().role);
 }

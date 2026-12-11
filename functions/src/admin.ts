@@ -18,7 +18,7 @@ async function requireAdmin(req: CallableRequest, owner = false) {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
   const doc = await db().collection("admins").doc(uid).get();
-  if (!doc.exists) throw new HttpsError("permission-denied", "Admins only.");
+  if (!doc.exists || doc.data()?.role === "recorder") throw new HttpsError("permission-denied", "Admins only.");
   if (owner && doc.data()?.role !== "owner") throw new HttpsError("permission-denied", "Owners only.");
   return { uid, email: req.auth?.token.email ?? null };
 }
@@ -46,7 +46,8 @@ export const adminSetPlan = onCall(async (req) => {
 /** Adds or removes an admin by email. Owners only. */
 export const adminSetAdmin = onCall(async (req) => {
   const me = await requireAdmin(req, true);
-  const { email, role } = req.data as { email: string; role: "owner" | "editor" | "none" };
+  const { email, role } = req.data as { email: string; role: "owner" | "editor" | "recorder" | "none" };
+  if (!["owner", "editor", "recorder", "none"].includes(role)) throw new HttpsError("invalid-argument", "Pick a role.");
   const user = await getAuth().getUserByEmail(String(email || "").trim()).catch(() => null);
   if (!user) throw new HttpsError("not-found", "No account uses that email. Ask them to sign in to the app once first.");
   if (role === "none") {

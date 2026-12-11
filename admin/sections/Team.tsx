@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { RefreshCw, UserPlus } from "lucide-react";
-import { AdminData, AdminRow, LogRow } from "../types";
+import { AdminData, AdminRow, LogRow, Role } from "../types";
 import { Badge, Button, Card, Empty, Field, dateTimeStr, useToast } from "../ui";
 
 const ACTION_LABEL: Record<string, string> = {
@@ -12,12 +12,12 @@ const ACTION_LABEL: Record<string, string> = {
   deleteAnnouncement: "Deleted a message", savePayments: "Changed payment settings", setAdmin: "Changed the team", syncUsers: "Synced all accounts",
 };
 
-const Team: React.FC<{ data: AdminData; role: "owner" | "editor"; onSynced: () => void }> = ({ data, role, onSynced }) => {
+const Team: React.FC<{ data: AdminData; role: Role; onSynced: () => void }> = ({ data, role, onSynced }) => {
   const toast = useToast();
   const [admins, setAdmins] = useState<AdminRow[] | null>(null);
   const [log, setLog] = useState<LogRow[] | null>(null);
   const [email, setEmail] = useState("");
-  const [newRole, setNewRole] = useState<"editor" | "owner">("editor");
+  const [newRole, setNewRole] = useState<Role>("editor");
   const [busy, setBusy] = useState(false);
   const load = () => {
     data.listAdmins().then(setAdmins, () => setAdmins([]));
@@ -26,11 +26,11 @@ const Team: React.FC<{ data: AdminData; role: "owner" | "editor"; onSynced: () =
   useEffect(load, [data]);
   const who = (uid: string) => admins?.find((a) => a.uid === uid)?.email || uid.slice(0, 8);
 
-  const change = async (mail: string, r: "owner" | "editor" | "none") => {
+  const change = async (mail: string, r: Role | "none") => {
     setBusy(true);
     try {
       await data.setAdmin(mail, r);
-      toast(r === "none" ? `Removed ${mail}` : `${mail} is now ${r === "owner" ? "an owner" : "an editor"}`);
+      toast(r === "none" ? `Removed ${mail}` : `${mail} is now ${r === "owner" ? "an owner" : r === "recorder" ? "a recorder" : "an editor"}`);
       setEmail("");
       load();
     } catch (e) {
@@ -42,7 +42,7 @@ const Team: React.FC<{ data: AdminData; role: "owner" | "editor"; onSynced: () =
 
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
-      <Card title="Admin team" desc="Owners can do everything, including payments and the team. Editors manage words, pictures and messages, and can change plans.">
+      <Card title="Admin team" desc="Owners can do everything, including payments and the team. Editors manage words, pictures, messages and plans. Recorders only see the Voice studio, and a parent approves their recordings.">
         {admins === null ? (
           <p className="text-sm text-[#ADA5D6]">Loading…</p>
         ) : (
@@ -50,7 +50,7 @@ const Team: React.FC<{ data: AdminData; role: "owner" | "editor"; onSynced: () =
             {admins.map((a) => (
               <li key={a.uid} className="flex items-center gap-3 py-2.5">
                 <span className="flex-1 text-sm text-white truncate">{a.email || a.uid}</span>
-                <Badge tone={a.role === "owner" ? "orange" : "purple"}>{a.role === "owner" ? "Owner" : "Editor"}</Badge>
+                <Badge tone={a.role === "owner" ? "orange" : a.role === "recorder" ? "blue" : "purple"}>{a.role === "owner" ? "Owner" : a.role === "recorder" ? "Recorder" : "Editor"}</Badge>
                 {role === "owner" && a.email && (
                   <Button kind="ghost" disabled={busy} onClick={() => confirm(`Remove ${a.email} from the admin team?`) && change(a.email!, "none")}>Remove</Button>
                 )}
@@ -64,8 +64,9 @@ const Team: React.FC<{ data: AdminData; role: "owner" | "editor"; onSynced: () =
               <input className="adm-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
             </Field>
             <Field label="Role">
-              <select className="adm-input" value={newRole} onChange={(e) => setNewRole(e.target.value as "editor" | "owner")}>
+              <select className="adm-input" value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
                 <option value="editor">Editor</option>
+                <option value="recorder">Recorder (voice only)</option>
                 <option value="owner">Owner</option>
               </select>
             </Field>

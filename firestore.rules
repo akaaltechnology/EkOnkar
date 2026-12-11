@@ -576,9 +576,16 @@ service cloud.firestore {
     }
 
     // ===================== Admin portal =====================
-    function isAdmin() {
+    // Anyone on the admin team, including Recorders (voice only).
+    function isTeam() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Owners and editors.
+    function isAdmin() {
+      return isTeam()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['owner', 'editor'];
     }
 
     function isOwnerAdmin() {
@@ -594,6 +601,38 @@ service cloud.firestore {
     match /admins/{uid} {
       allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
       allow write: if false;
+    }
+
+    // Family voice recordings from the Voice studio. Recorders can add and redo
+    // recordings, but only owners and editors can make them live in the app.
+    match /voiceClipsMeta/{clipId} {
+      function isValidMeta(d) {
+        return isValidLang(d.lang)
+          && clipId.size() <= 300
+          && d.word is string && d.word.size() >= 1 && d.word.size() <= 40
+          && d.start is number && d.start >= 0 && d.start < 10
+          && d.end is number && d.end > d.start && d.end <= 10
+          && d.gain is number && d.gain >= 0.1 && d.gain <= 8
+          && d.live is bool
+          && (d.live == false || isAdmin())
+          && d.by == request.auth.uid
+          && d.at == request.time;
+      }
+      allow read: if resource.data.live == true || isTeam();
+      allow create, update: if isTeam() && isValidMeta(incoming());
+      allow delete: if isTeam();
+    }
+    match /voiceClips/{clipId} {
+      allow read: if true;
+      allow create, update: if isTeam()
+        && clipId.size() <= 300
+        && isValidLang(incoming().lang)
+        && incoming().audio is string
+        && incoming().audio.size() <= 200000
+        && incoming().audio.matches('^data:audio/.*')
+        && incoming().by == request.auth.uid
+        && incoming().at == request.time;
+      allow delete: if isTeam();
     }
 
     // Subscriptions database: one record per account, written only by server functions.

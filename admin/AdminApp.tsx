@@ -8,12 +8,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
 import {
-  BookOpenText, CreditCard, LayoutDashboard, LogOut, Megaphone, Menu, Users, UsersRound, X,
+  BookOpenText, CreditCard, LayoutDashboard, LogOut, Megaphone, Menu, Mic, Users, UsersRound, X,
 } from "lucide-react";
 import { auth, signInWithEmail, signInWithGoogle, signOutUser } from "../services/firebase";
 import { adminRoleFor, firebaseData } from "./firebaseData";
 import { demoData } from "./demoData";
-import { AdminData, AnnouncementRow, ContentWord, SubscriptionRow } from "./types";
+import { AdminData, AnnouncementRow, ContentWord, Role, SubscriptionRow } from "./types";
 import { Badge, Button, Field, ToastHost, cx, useToast } from "./ui";
 import Overview from "./sections/Overview";
 import Subscriptions, { Filters } from "./sections/Subscriptions";
@@ -21,12 +21,14 @@ import Content from "./sections/Content";
 import Updates from "./sections/Updates";
 import Payments from "./sections/Payments";
 import Team from "./sections/Team";
+import VoiceStudio from "./sections/VoiceStudio";
 
-type View = "overview" | "subscriptions" | "content" | "updates" | "payments" | "team";
-const NAV: { id: View; label: string; icon: React.ReactNode; owner?: boolean }[] = [
+type View = "overview" | "subscriptions" | "content" | "voice" | "updates" | "payments" | "team";
+const NAV: { id: View; label: string; icon: React.ReactNode; owner?: boolean; recorder?: boolean }[] = [
   { id: "overview", label: "Overview", icon: <LayoutDashboard className="w-5 h-5" /> },
   { id: "subscriptions", label: "Subscriptions", icon: <UsersRound className="w-5 h-5" /> },
   { id: "content", label: "Words & pictures", icon: <BookOpenText className="w-5 h-5" /> },
+  { id: "voice", label: "Voice studio", icon: <Mic className="w-5 h-5" />, recorder: true },
   { id: "updates", label: "What's new", icon: <Megaphone className="w-5 h-5" /> },
   { id: "payments", label: "Payments", icon: <CreditCard className="w-5 h-5" />, owner: true },
   { id: "team", label: "Team & activity", icon: <Users className="w-5 h-5" /> },
@@ -40,10 +42,11 @@ const Logo: React.FC = () => (
   </span>
 );
 
-const Portal: React.FC<{ data: AdminData; role: "owner" | "editor"; who: string; onSignOut: () => void }> = ({ data, role, who, onSignOut }) => {
+const Portal: React.FC<{ data: AdminData; role: Role; who: string; onSignOut: () => void }> = ({ data, role, who, onSignOut }) => {
   const toast = useToast();
   const [view, setView] = useState<View>(() => {
     const h = location.hash.slice(1) as View;
+    if (role === "recorder") return "voice";
     return NAV.some((n) => n.id === h) ? h : "overview";
   });
   const [menu, setMenu] = useState(false);
@@ -64,10 +67,15 @@ const Portal: React.FC<{ data: AdminData; role: "owner" | "editor"; who: string;
     data.listAnnouncements().then(setNotes, (e) => toast(e?.message || "Couldn't load messages", "err"));
   }, [data, toast]);
   useEffect(() => {
+    if (role === "recorder") {
+      setLoading(false);
+      return;
+    }
     loadSubs();
     loadWords();
     loadNotes();
-  }, [loadSubs, loadWords, loadNotes]);
+  }, [loadSubs, loadWords, loadNotes, role]);
+  const extraWords = useMemo(() => words.filter((w) => w.status === "live").map((w) => ({ lang: w.lang, word: w.word, translit: w.translit, meaningEn: w.meaningEn })), [words]);
 
   const go = (v: View, filter?: Record<string, string>) => {
     if (v === "subscriptions") setSubFilter(filter ? { ...filter } : undefined);
@@ -76,7 +84,7 @@ const Portal: React.FC<{ data: AdminData; role: "owner" | "editor"; who: string;
     history.replaceState(null, "", `#${v}`);
     window.scrollTo({ top: 0 });
   };
-  const nav = NAV.filter((n) => !n.owner || role === "owner");
+  const nav = role === "recorder" ? NAV.filter((n) => n.recorder) : NAV.filter((n) => !n.owner || role === "owner");
   const current = NAV.find((n) => n.id === view)!;
 
   const sidebar = (
@@ -106,7 +114,7 @@ const Portal: React.FC<{ data: AdminData; role: "owner" | "editor"; who: string;
         {sidebar}
         <div className="mt-auto space-y-2 text-xs text-[#ADA5D6]">
           <p className="truncate">{who}</p>
-          <p>{role === "owner" ? "Owner" : "Editor"}{data.demo ? " · demo data" : ""}</p>
+          <p>{role === "owner" ? "Owner" : role === "recorder" ? "Recorder" : "Editor"}{data.demo ? " · demo data" : ""}</p>
           <Button kind="ghost" icon={<LogOut className="w-4 h-4" />} onClick={onSignOut}>{data.demo ? "Leave demo" : "Sign out"}</Button>
         </div>
       </aside>
@@ -131,18 +139,19 @@ const Portal: React.FC<{ data: AdminData; role: "owner" | "editor"; who: string;
       )}
 
       <main className="p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full">
-        {data.demo && (
+        {data.demo && role !== "recorder" && (
           <div className="mb-4 rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-100">
             <b>Demo:</b> made-up families and payments, so you can try every screen. Nothing is saved.
           </div>
         )}
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-5">{current.label}</h1>
-        {view === "overview" && <Overview rows={rows} onOpen={(v, f) => go(v as View, f)} />}
-        {view === "subscriptions" && <Subscriptions rows={rows} data={data} initial={subFilter} onReload={loadSubs} loading={loading} />}
-        {view === "content" && <Content data={data} words={words} reload={loadWords} />}
-        {view === "updates" && <Updates data={data} notes={notes} reload={loadNotes} />}
+        <h1 className={cx("text-2xl sm:text-3xl font-extrabold text-white mb-5", view === "voice" && "max-sm:sr-only")}>{current.label}</h1>
+        {view === "overview" && role !== "recorder" && <Overview rows={rows} onOpen={(v, f) => go(v as View, f)} />}
+        {view === "subscriptions" && role !== "recorder" && <Subscriptions rows={rows} data={data} initial={subFilter} onReload={loadSubs} loading={loading} />}
+        {view === "content" && role !== "recorder" && <Content data={data} words={words} reload={loadWords} />}
+        {view === "voice" && <VoiceStudio data={data} role={role} extraWords={extraWords} />}
+        {view === "updates" && role !== "recorder" && <Updates data={data} notes={notes} reload={loadNotes} />}
         {view === "payments" && role === "owner" && <Payments data={data} />}
-        {view === "team" && <Team data={data} role={role} onSynced={loadSubs} />}
+        {view === "team" && role !== "recorder" && <Team data={data} role={role} onSynced={loadSubs} />}
       </main>
     </div>
   );
@@ -198,7 +207,7 @@ const AdminApp: React.FC = () => {
   const demoBuild = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ADMIN_DEMO === "1";
   const [demo, setDemo] = useState(() => demoBuild || new URLSearchParams(location.search).has("demo"));
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [role, setRole] = useState<"owner" | "editor" | null | undefined>(undefined);
+  const [role, setRole] = useState<Role | null | undefined>(undefined);
   const live = useMemo(() => (demo ? null : firebaseData()), [demo]);
   const demoSet = useMemo(() => (demo ? demoData() : null), [demo]);
 
@@ -217,7 +226,8 @@ const AdminApp: React.FC = () => {
   };
 
   let body: React.ReactNode;
-  if (demo && demoSet) body = <Portal data={demoSet} role="owner" who="Demo owner" onSignOut={leaveDemo} />;
+  const demoRole: Role = new URLSearchParams(location.search).get("role") === "recorder" ? "recorder" : "owner";
+  if (demo && demoSet) body = <Portal data={demoSet} role={demoRole} who={demoRole === "recorder" ? "Demo recorder" : "Demo owner"} onSignOut={leaveDemo} />;
   else if (user === undefined || (user && role === undefined)) body = <div className="min-h-dvh grid place-items-center text-[#ADA5D6]">Loading…</div>;
   else if (!user || !role) body = <SignIn onDemo={() => setDemo(true)} notAdmin={user && !role ? user : null} />;
   else body = <Portal data={live!} role={role} who={user.email || user.uid} onSignOut={() => signOutUser()} />;

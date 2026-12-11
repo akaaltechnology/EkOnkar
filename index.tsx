@@ -25,8 +25,10 @@ import '@fontsource/baloo-bhai-2/600.css';
 import '@fontsource/baloo-bhai-2/700.css';
 import './index.css';
 import { preloadVoiceClips } from "./utils/voiceClips";
+import { startVoiceRecordings } from "./utils/voiceRecordings";
 
 preloadVoiceClips();
+startVoiceRecordings();
 
 applyDisplaySettings();
 watchSystemTheme();
